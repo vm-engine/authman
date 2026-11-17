@@ -1,0 +1,9 @@
+# Used by larastan (and `vendor/bin/testbench`) to boot an app with the package registered.
+providers:
+  - Livewire\LivewireServiceProvider
+  - Flux\FluxServiceProvider
+  - Laravel\Passkeys\PasskeysServiceProvider
+  - Laravel\Fortify\FortifyServiceProvider
+  - HosseinHezami\PermissionManager\PermissionManagerServiceProvider
+  - VmEngine\UiKit\UiKitServiceProvider
+  - VmEngine\Authman\AuthmanServiceProvider

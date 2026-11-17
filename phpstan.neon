@@ -1,0 +1,18 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+# Livewire MFC classes (resources/views/livewire/*/*.php) are anonymous classes with runtime
+# magic larastan can't see, so only src/ is analysed (same as ui-kit, webms and file-manager).
+parameters:
+    level: 7
+    phpVersion: 80300
+    paths:
+        - src
+    tmpDir: build/phpstan
+    ignoreErrors:
+        # Used by the host's User model and by Livewire MFC classes, both outside the analysed paths.
+        -
+            identifier: trait.unused
+            paths:
+                - src/Concerns/HasAuthman.php
+                - src/Livewire/Concerns/WithOtpProtection.php

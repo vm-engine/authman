@@ -1,0 +1,64 @@
+<section class="w-full space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <flux:heading size="xl" level="1">{{ __('authman::authman.roles_title') }}</flux:heading>
+            <flux:subheading>{{ __('authman::authman.roles_description') }}</flux:subheading>
+        </div>
+
+        @can('authman.roles.create')
+            <flux:button variant="primary" icon="plus" :href="route('authman.admin.roles.create')" wire:navigate>
+                {{ __('authman::authman.role_new') }}
+            </flux:button>
+        @endcan
+    </div>
+
+    <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search')" clearable class="max-w-sm" />
+
+    @if ($this->roles->isEmpty())
+        <x-ui::empty-state icon="shield-check" :title="__('authman::authman.roles_empty')" />
+    @else
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">{{ __('authman::authman.role_name') }}</flux:table.column>
+                <flux:table.column>{{ __('authman::authman.role_slug') }}</flux:table.column>
+                <flux:table.column>{{ __('authman::authman.role_inherits') }}</flux:table.column>
+                <flux:table.column sortable :sorted="$sortField === 'users_count'" :direction="$sortDirection" wire:click="sortBy('users_count')">{{ __('authman::authman.role_users') }}</flux:table.column>
+                <flux:table.column></flux:table.column>
+            </flux:table.columns>
+
+            <flux:table.rows>
+                @foreach ($this->roles as $role)
+                    <flux:table.row :key="'role-'.$role->slug">
+                        <flux:table.cell variant="strong">
+                            {{ $role->name }}
+                            @if ($role->isSystem())
+                                <flux:badge size="sm" color="red" class="ms-2">{{ __('authman::authman.role_system') }}</flux:badge>
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell class="font-mono text-xs">{{ $role->slug }}</flux:table.cell>
+                        <flux:table.cell>{{ $role->inherits->first()?->name ?? '—' }}</flux:table.cell>
+                        <flux:table.cell>{{ $role->users_count }}</flux:table.cell>
+                        <flux:table.cell class="text-end">
+                            <div class="flex justify-end gap-1">
+                                <flux:button size="sm" variant="ghost" icon="pencil-square" :href="route('authman.admin.roles.edit', $role->slug)" :aria-label="__('authman::authman.role_edit')" wire:navigate />
+                                @can('authman.roles.delete')
+                                    @unless ($role->isSystem())
+                                        <x-ui::confirm-button
+                                            method="delete"
+                                            :token="$role->delete_token"
+                                            :label="__('Delete')"
+                                            :title="__('authman::authman.role_delete_title')"
+                                            :message="__('authman::authman.role_delete_message', ['name' => $role->name])"
+                                        />
+                                    @endunless
+                                @endcan
+                            </div>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
+
+        <x-ui::per-page-selector :paginator="$this->roles" />
+    @endif
+</section>

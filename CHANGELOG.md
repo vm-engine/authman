@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First release: core authentication and the access admin (sub-projects 1 and 2a of the synapps-auth port).
+
+### Added
+
+- **Login.** Fortify login by email or username through one `login` field. Account lockout and IP blocking, persisted in `users.blocked_until` and `blocked_ips`. Every attempt recorded in `login_attempts`. reCAPTCHA v2. Identical answers for unknown logins and wrong passwords.
+- **Second factors.** Email OTP for users who enable it or hold a required role; an authenticator app takes precedence. Passkey login guarded by IP block and account status. Remember-me 2FA refresh. `authman.otp` middleware and the `WithOtpProtection` Livewire trait for sensitive actions.
+- **Password policy.** Forced change for temporary passwords; global and per-user expiry.
+- **Screens.** All Fortify screens, OTP challenge, password change, verify identity, profile (username, verified email change, avatar) and security (password, authenticator app, passkeys removed by delete token, email codes), as free Flux views rendered in the host layouts.
+- **Access admin.** Roles (allow-only permission matrix, single inheritance, protected system roles), sign-in attempts and blocked access (unblock IPs, unlock accounts) screens; `<x-authman::admin-nav />` sidebar links; `authman.access` and per-screen permissions.
+- **Permission catalog.** `config('authman.permissions')` with guarded WebMS and file-manager groups, written to the permission manager by `authman:sync-permissions` (`--prune`).
+- **Commands.** `authman:install`, `authman:super-admin`, `authman:sync-permissions`, `authman:unblock`.
+- **Events.** `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`.
+- **Translations:** English and Indonesian.
+- **Identity-code limit.** The verify-identity screen allows 5 code guesses per minute per account, whatever the IP, matching Fortify's two-factor challenge.
+- **Role parent check.** A role can only inherit from a role the form offers: never a system role, never itself.
+- **Permission manager cache on Laravel 13.** authman adds `Illuminate\Support\Collection` to `cache.serializable_classes` (unless every class is already allowed). Without it, the permission manager's cached permission lists come back broken from database, file and Redis stores.

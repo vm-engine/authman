@@ -1,0 +1,2 @@
+/* Lets Tailwind see the classes used in authman's views. Import after Flux in app.css. */
+@source '../views';

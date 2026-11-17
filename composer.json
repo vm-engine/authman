@@ -1,0 +1,73 @@
+{
+    "name": "vm-engine/authman",
+    "description": "Standalone authentication and account security for Laravel on Fortify and Flux: username or email login, lockout and IP blocking, email OTP, passkeys, password policy, two-factor refresh, profile and security screens",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "flux",
+        "fortify",
+        "authentication",
+        "2fa",
+        "passkeys",
+        "lockout"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Achmad Ardiansyah",
+            "email": "theadods@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "hosseinhezami/laravel-permission-manager": "^2.0",
+        "laravel/fortify": "^1.41",
+        "laravel/framework": "^13.0",
+        "livewire/flux": "^2.20",
+        "livewire/livewire": "^4.0",
+        "vm-engine/ui-kit": "^0.1",
+        "vm-engine/wire-util": "^0.1"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^5.0"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/vm-engine/ui-kit.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/vm-engine/wire-util.git"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "VmEngine\\Authman\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VmEngine\\Authman\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "VmEngine\\Authman\\AuthmanServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
