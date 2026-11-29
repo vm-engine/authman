@@ -32,7 +32,8 @@ it('wires a starter-kit app with --force', function (): void {
     expect($user)->toContain('use VmEngine\Authman\Concerns\HasAuthman;')
         ->toContain('use HosseinHezami\PermissionManager\Traits\PermissionTrait;')
         ->toMatch('/class User extends Authenticatable implements [^{]*AuthmanUser/')
-        ->toMatch('/use [^;]*HasAuthman, PermissionTrait;/');
+        ->toMatch('/use [^;]*HasAuthman, PermissionTrait, SoftDeletes;/')
+        ->toContain('use Illuminate\Database\Eloquent\SoftDeletes;');
     assertParses($user);
 
     $routes = sandboxFile('routes/settings.php');
@@ -42,7 +43,7 @@ it('wires a starter-kit app with --force', function (): void {
     assertParses($routes);
 
     foreach (File::glob(base_path('resources/views/layouts/app/*.blade.php')) as $layout) {
-        expect(file_get_contents($layout))->toContain('<x-ui::confirm-dialog />')->toContain('<flux:toast');
+        expect(file_get_contents($layout))->toContain('<x-ui::confirm-dialog />')->toContain('<flux:toast')->toContain('<x-authman::impersonation-banner />');
     }
     expect(sandboxFile('resources/css/app.css'))->toContain('authman/resources/css/authman.css')->toContain('ui-kit/resources/css/ui-kit.css')
         ->and(is_file(base_path('config/authman.php')))->toBeTrue();
@@ -84,4 +85,16 @@ it('patches a user model without traits', function (): void {
     expect($patched)->toContain('class User extends Authenticatable implements AuthmanUser')
         ->toContain('use HasAuthman, PermissionTrait;');
     assertParses((string) $patched);
+});
+
+it('adds SoftDeletes to a model that already uses HasAuthman, once', function (): void {
+    $source = "<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\nuse VmEngine\\Authman\\Concerns\\HasAuthman;\n\nclass User extends Authenticatable\n{\n    use HasAuthman, Notifiable;\n}\n";
+
+    $patched = (string) UserModelPatcher::addSoftDeletes($source);
+
+    expect($patched)->toContain("use VmEngine\\Authman\\Concerns\\HasAuthman;\nuse Illuminate\\Database\\Eloquent\\SoftDeletes;")
+        ->toContain('use HasAuthman, Notifiable, SoftDeletes;')
+        ->and(UserModelPatcher::addSoftDeletes($patched))->toBe($patched)
+        ->and(UserModelPatcher::addSoftDeletes("<?php\n\nclass User\n{\n}\n"))->toBeNull();
+    assertParses($patched);
 });

@@ -15,7 +15,7 @@
                             <tr class="text-zinc-500 dark:text-zinc-400">
                                 <th class="py-2 pe-3 text-start font-medium"></th>
                                 @foreach ($group['actions'] as $action)
-                                    <th class="px-3 py-2 text-center font-medium">{{ \Illuminate\Support\Str::headline($action) }}</th>
+                                    <th class="px-3 py-2 text-center font-medium">{{ Str::headline($action) }}</th>
                                 @endforeach
                                 <th></th>
                             </tr>
@@ -28,11 +28,12 @@
                                         <td class="px-3 py-2 text-center">
                                             @isset($resource['abilities'][$action])
                                                 @if (in_array($resource['abilities'][$action], $inherited, true))
-                                                    <flux:tooltip :content="__('authman::authman.matrix_inherited', ['role' => $parentName])">
-                                                        <flux:checkbox checked disabled class="inline-flex" :aria-label="$resource['label'].' '.\Illuminate\Support\Str::headline($action)" />
+                                                    {{-- The tooltip becomes the accessible name (aria-labelledby), so it carries the cell's context. --}}
+                                                    <flux:tooltip :content="$resource['label'].' '.Str::headline($action).': '.__('authman::authman.matrix_inherited', ['role' => $parentName])">
+                                                        <flux:checkbox checked disabled class="inline-flex" />
                                                     </flux:tooltip>
                                                 @else
-                                                    <flux:checkbox wire:model="permissions" :value="$resource['abilities'][$action]" class="inline-flex" :aria-label="$resource['label'].' '.\Illuminate\Support\Str::headline($action)" />
+                                                    <flux:checkbox wire:model="permissions" :value="$resource['abilities'][$action]" class="inline-flex" :aria-label="$resource['label'].' '.Str::headline($action)" />
                                                 @endif
                                             @endisset
                                         </td>

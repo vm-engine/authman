@@ -37,6 +37,9 @@ abstract class TestCase extends Orchestra
         // Stand-ins for the host's starter-kit layouts (layouts::app / layouts::auth).
         View::addNamespace('layouts', __DIR__.'/Fixtures/views/layouts');
         Blade::anonymousComponentPath(__DIR__.'/Fixtures/views/layouts', 'layouts');
+
+        // Test-only views (custom form sections and the like): fixtures::name.
+        View::addNamespace('fixtures', __DIR__.'/Fixtures/views');
     }
 
     /**

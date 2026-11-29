@@ -16,3 +16,4 @@ parameters:
             paths:
                 - src/Concerns/HasAuthman.php
                 - src/Livewire/Concerns/WithOtpProtection.php
+                - src/Livewire/Concerns/WithUserFields.php

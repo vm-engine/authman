@@ -2,7 +2,7 @@
 
 ## 0.1.0 (unreleased)
 
-First release: core authentication and the access admin (sub-projects 1 and 2a of the synapps-auth port).
+First release: core authentication and the access admin (sub-projects 1 and 2 of the synapps-auth port).
 
 ### Added
 
@@ -11,6 +11,11 @@ First release: core authentication and the access admin (sub-projects 1 and 2a o
 - **Password policy.** Forced change for temporary passwords; global and per-user expiry.
 - **Screens.** All Fortify screens, OTP challenge, password change, verify identity, profile (username, verified email change, avatar) and security (password, authenticator app, passkeys removed by delete token, email codes), as free Flux views rendered in the host layouts.
 - **Access admin.** Roles (allow-only permission matrix, single inheritance, protected system roles), sign-in attempts and blocked access (unblock IPs, unlock accounts) screens; `<x-authman::admin-nav />` sidebar links; `authman.access` and per-screen permissions.
+- **Users admin.** User list with filters and a trash; create by invitation or temporary password; edit with roles, unlock, authenticator reset and recent sign-ins; delete with email/username anonymisation, restore, and permanent delete refused while restricting foreign keys point at the user; guards so only super admins manage super admins and other admins, and nobody removes themselves or the last super admin.
+- **Per-user permissions.** Allow or deny single abilities on top of roles, with expiry.
+- **Extra user data.** `authman.user_fields` (declared fields on the user form, profile and list) and `authman.user_sections` (`UserFormSection` classes), saved in the user's transaction; events `UserCreated`, `UserUpdated`, `UserDeleted`.
+- **Invitations.** Single-use, expiring, hashed links; resend voids the old one.
+- **Impersonation.** Sign in as a user with a banner and Stop; credential and admin pages closed meanwhile; events `ImpersonationStarted`, `ImpersonationStopped`.
 - **Permission catalog.** `config('authman.permissions')` with guarded WebMS and file-manager groups, written to the permission manager by `authman:sync-permissions` (`--prune`).
 - **Commands.** `authman:install`, `authman:super-admin`, `authman:sync-permissions`, `authman:unblock`.
 - **Events.** `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`.

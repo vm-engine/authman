@@ -10,6 +10,7 @@
     {{ $slot }}
     <flux:toast />
     <x-ui::confirm-dialog />
+    <x-authman::impersonation-banner />
     @fluxScripts
 </body>
 

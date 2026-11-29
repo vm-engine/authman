@@ -77,3 +77,17 @@ function grantAbilities(User $user, string ...$abilities): User
 
     return $user->fresh() ?? $user;
 }
+
+/**
+ * A verified user holding the super-admin role (created on first use).
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function makeSuperAdmin(array $attributes = []): User
+{
+    Role::query()->firstOrCreate(['slug' => 'super-admin'], ['name' => 'Super Admin', 'is_system' => true]);
+    $user = makeUser($attributes);
+    $user->assignRole('super-admin');
+
+    return $user->fresh() ?? $user;
+}

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Enums\AccountStatus;
 use VmEngine\Authman\Events\PasswordChanged;
+use VmEngine\Authman\Models\Invitation;
 use VmEngine\Authman\Models\LoginAttempt;
 use VmEngine\WireUtil\WithDeleteToken;
 
@@ -92,6 +93,19 @@ trait HasAuthman
     public function loginAttempts(): HasMany
     {
         return $this->hasMany(LoginAttempt::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class, 'user_id');
+    }
+
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invitations()->pending()->exists();
     }
 
     public function isActive(): bool

@@ -6,6 +6,7 @@ namespace VmEngine\Authman\Tests\Fixtures;
 
 use HosseinHezami\PermissionManager\Traits\PermissionTrait;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\Contracts\PasskeyUser;
@@ -16,7 +17,7 @@ use VmEngine\Authman\Contracts\AuthmanUser;
 
 class User extends Authenticatable implements AuthmanUser, MustVerifyEmail, PasskeyUser
 {
-    use HasAuthman, Notifiable, PasskeyAuthenticatable, PermissionTrait, TwoFactorAuthenticatable;
+    use HasAuthman, Notifiable, PasskeyAuthenticatable, PermissionTrait, SoftDeletes, TwoFactorAuthenticatable;
 
     protected $table = 'users';
 

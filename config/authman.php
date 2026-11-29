@@ -124,4 +124,35 @@ return [
             : [],
     ],
 
+    /*
+    | Extra user data, saved onto your user model (add the columns, and an array cast for
+    | multi-select, in your app). 'on': the admin user form ('admin', the default) and/or the
+    | profile page ('profile'). Types: text, textarea, email, number, select, multi-select,
+    | date, switch. 'list' => true adds a column and filter on the admin user list.
+    |
+    | 'phone' => ['label' => 'Phone', 'type' => 'text', 'rules' => ['nullable', 'string', 'max:30'], 'on' => ['admin', 'profile']],
+    | 'department' => ['type' => 'select', 'options' => ['it' => 'IT', 'hr' => 'HR'], 'rules' => ['nullable', 'in:it,hr'], 'list' => true],
+    */
+    'user_fields' => [],
+
+    /*
+    | Custom form sections for data a users column can't hold: classes implementing
+    | VmEngine\Authman\Contracts\UserFormSection. A plain class shows on the admin form;
+    | Section::class => ['admin', 'profile'] also shows it on the profile page.
+    */
+    'user_sections' => [],
+
+    'invitations' => [
+        'expiry_hours' => 48,
+    ],
+
+    /* Pages that refuse while an admin is signed in as someone else (route names, * allowed). */
+    'impersonation' => [
+        'blocked_routes' => [
+            'profile.edit', 'security.edit', 'authman.password.change', 'authman.verify-identity',
+            'authman.email-change.verify', 'authman.admin.*',
+            'user-password.update', 'user-profile-information.update', 'two-factor.*', 'passkey.*',
+        ],
+    ],
+
 ];

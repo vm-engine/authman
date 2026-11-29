@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace VmEngine\Authman;
 
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Passkeys\Passkeys;
@@ -21,6 +23,7 @@ use VmEngine\Authman\Console\UnblockCommand;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Http\Middleware\EnsureAccountActive;
 use VmEngine\Authman\Http\Middleware\GuardPasskeyLogin;
+use VmEngine\Authman\Http\Middleware\HandleImpersonation;
 use VmEngine\Authman\Http\Middleware\RequireOtp;
 use VmEngine\Authman\Http\Middleware\RequirePasswordChange;
 use VmEngine\Authman\Http\Middleware\RequireTwoFactorRefresh;
@@ -75,12 +78,12 @@ final class AuthmanServiceProvider extends ServiceProvider
 
         $router->aliasMiddleware('authman.otp', RequireOtp::class);
 
-        foreach ([EnsureAccountActive::class, RequirePasswordChange::class, RequireTwoFactorRefresh::class] as $middleware) {
+        foreach ([EnsureAccountActive::class, RequirePasswordChange::class, RequireTwoFactorRefresh::class, HandleImpersonation::class] as $middleware) {
             $router->pushMiddlewareToGroup('web', $middleware);
         }
 
         // Re-applied to Livewire update requests, using the page's original route.
-        Livewire::addPersistentMiddleware([EnsureAccountActive::class, RequirePasswordChange::class, RequireTwoFactorRefresh::class, RequireOtp::class]);
+        Livewire::addPersistentMiddleware([EnsureAccountActive::class, RequirePasswordChange::class, RequireTwoFactorRefresh::class, RequireOtp::class, HandleImpersonation::class]);
 
         // <x-authman::auth-header>, <x-authman::passkey-verify>, ...
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'authman');
@@ -90,6 +93,8 @@ final class AuthmanServiceProvider extends ServiceProvider
 
         // <livewire:authman::otp-challenge>, <livewire:authman::security>, ...
         Livewire::addNamespace('authman', viewPath: __DIR__.'/../resources/views/livewire');
+        // Token guessing is hopeless (64 random characters), but the page shouldn't be hammered.
+        RateLimiter::for('authman-invitation', static fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
         // One login field for email or username; password reset keeps fortify.email.

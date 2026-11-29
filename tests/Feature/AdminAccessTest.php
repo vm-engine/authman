@@ -11,10 +11,10 @@ it('keeps guests and users without authman.access out of the admin', function ()
     $this->actingAs(grantAbilities(makeUser(), 'authman.roles.read'))->get(route('authman.admin.roles.index'))->assertForbidden();
 });
 
-it('shows only the screens the user may open, and only those with a route', function (): void {
+it('shows only the screens the user may open', function (): void {
     $this->actingAs(grantAbilities(makeUser(), 'authman.access', 'authman.roles.read', 'authman.users.read'));
 
-    expect(collect(AdminNav::visible())->pluck('label')->all())->toBe([__('authman::authman.nav_roles')]);
+    expect(collect(AdminNav::visible())->pluck('label')->all())->toBe([__('authman::authman.nav_users'), __('authman::authman.nav_roles')]);
 });
 
 it('shows nothing without authman.access', function (): void {

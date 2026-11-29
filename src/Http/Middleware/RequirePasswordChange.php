@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Support\Impersonation;
 
 /**
  * Web group (and Livewire persistent middleware): a forced or expired password has to be
@@ -18,6 +19,8 @@ final class RequirePasswordChange
     /** Routes that stay reachable while a change is pending. */
     private const EXEMPT = ['authman.password.change', 'logout', 'verification.*', 'livewire.*', '*livewire.update'];
 
+    public function __construct(private readonly Impersonation $impersonation) {}
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -27,6 +30,9 @@ final class RequirePasswordChange
 
         if (! $user instanceof AuthmanUser
             || $request->routeIs(...self::EXEMPT)
+            // An admin signed in as someone else can't reach the page this would send them to
+            // (it's blocked), so don't trap them.
+            || $this->impersonation->isActive()
             || (! $user->mustChangePassword() && ! $user->passwordHasExpired())) {
             return $next($request);
         }

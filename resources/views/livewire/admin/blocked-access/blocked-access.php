@@ -73,10 +73,7 @@ new class extends Component
             return;
         }
 
-        // Failures are counted per login typed, so clear both the email and the username.
-        foreach (array_filter([$user->getAttribute('email'), $user->getAttribute('username')]) as $login) {
-            app(Lockout::class)->clearLogin($user, (string) $login);
-        }
+        app(Lockout::class)->unlockAccount($user);
 
         Flux::toast(variant: 'success', text: __('authman::authman.account_unlocked'));
     }

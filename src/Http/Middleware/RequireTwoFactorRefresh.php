@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Support\Impersonation;
 
 /**
  * Web group: a session restored from a remember-me cookie must pass a second factor again
@@ -18,6 +19,8 @@ final class RequireTwoFactorRefresh
 {
     private const EXEMPT = ['authman.verify-identity', 'authman.password.change', 'logout', 'livewire.*', '*livewire.update'];
 
+    public function __construct(private readonly Impersonation $impersonation) {}
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -27,6 +30,9 @@ final class RequireTwoFactorRefresh
 
         if (! $user instanceof AuthmanUser
             || ! $request->hasSession()
+            // An admin signed in as someone else can't reach the page this would send them to
+            // (it's blocked), so don't trap them.
+            || $this->impersonation->isActive()
             || $request->session()->get('authman.session_verified') === true
             || $request->routeIs(...self::EXEMPT)) {
             return $next($request);

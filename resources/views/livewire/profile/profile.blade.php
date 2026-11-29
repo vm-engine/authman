@@ -55,6 +55,8 @@
                 </flux:callout>
             @endif
 
+            <x-authman::user-fields screen="profile" />
+
             <flux:button
                 variant="primary"
                 type="submit"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace VmEngine\Authman\Support;
 
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Events\IpBlocked;
@@ -75,6 +76,20 @@ final class Lockout
         if ($user->lockedUntil() !== null) {
             $user->lockUntil(null);
         }
+    }
+
+    /**
+     * Lift an account lock and forget the failures counted against its email and username.
+     */
+    public function unlockAccount(AuthmanUser $user): void
+    {
+        $logins = $user instanceof Model ? array_filter([$user->getAttribute('email'), $user->getAttribute('username')]) : [];
+
+        foreach ($logins as $login) {
+            $this->clearLogin($user, (string) $login);
+        }
+
+        $this->clearLogin($user);
     }
 
     public function secondsUntilIpAllowed(string $ip): ?int

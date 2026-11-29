@@ -26,9 +26,10 @@ npm run build
 1. Publishes `config/authman.php`.
 2. Adds `HasAuthman`, `PermissionTrait` and `implements AuthmanUser` to `App\Models\User`. It warns if Spatie's `HasRoles` is there.
 3. Removes the starter kit's `profile.edit` and `security.edit` routes from `routes/settings.php`. authman serves both under the same names and paths (`settings/profile`, `settings/security`).
-4. Adds `<flux:toast />` and `<x-ui::confirm-dialog />` before `@fluxScripts` in your layouts.
+4. Adds `<flux:toast />` and `<x-ui::confirm-dialog />` before `@fluxScripts` in your layouts, and `<x-authman::impersonation-banner />` in the app layouts.
 5. Imports the ui-kit and authman stylesheets in `resources/css/app.css`, so Tailwind sees their classes.
 6. Adds `<x-authman::admin-nav />` after the first `flux:sidebar.group` in `resources/views/layouts/app/sidebar.blade.php`.
+7. Adds `SoftDeletes` to `App\Models\User`, for the user trash.
 
 Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources/js/passkeys.js`, shipped by the starter kit, from npm `@laravel/passkeys`).
 
@@ -49,6 +50,9 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 | `profile.extra_links` | Appearance | Extra links in the settings navigation |
 | `routes.*` | `web`, `settings/profile`, `settings/security` | Middleware and profile paths |
 | `routes.admin_prefix` / `admin_middleware` | `admin/auth` / `web`, `auth`, `verified` | Where the access admin lives |
+| `user_fields` / `user_sections` | none | Extra user data (see below) |
+| `invitations.expiry_hours` | 48 | How long an invitation link works |
+| `impersonation.blocked_routes` | credential and admin pages | Pages that refuse while signed in as someone else |
 | `permissions` | Access, WebMS, File manager | The permission catalog (below) |
 
 ## Behaviour worth knowing
@@ -63,7 +67,7 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
   - In Livewire actions, use `WithOtpProtection` and `if (! $this->ensureOtpVerified()) { return; }`.
 - **Unlocking:** `php artisan authman:unblock --ip=1.2.3.4` or `--user=email|username|id`. A password reset also lifts an account lock.
 - **Passkeys** are listed and removed by delete token, never by id.
-- **Events** for an audit log to subscribe to: `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`.
+- **Events** for an audit log to subscribe to: `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`, `UserCreated`, `UserUpdated`, `UserDeleted` (`$permanent`), `ImpersonationStarted`, `ImpersonationStopped`.
 - **Cache settings authman changes:**
   - **`cache.serializable_classes`** gets `Illuminate\Support\Collection` added. The permission manager caches permission lists as a Collection. Laravel 13 doesn't unserialize objects by default, so without this entry every cache hit on a database, file or Redis store comes back broken. A host value of `true`, or no value at all, already allows every class and is left unchanged.
   - **`fortify.limiters.login`** is switched off, because authman's account lock and IP block replace it.
@@ -74,6 +78,10 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 
 | Screen | Permission |
 |---|---|
+| Users: list, create, edit | `authman.users.read` / `create` / `update` |
+| Users: delete and restore; delete permanently | `authman.users.delete`; `authman.users.force_delete` plus a fresh identity check |
+| Users: per-user permissions | `authman.users.permissions` |
+| Users: sign in as a user | `authman.users.impersonate` |
 | Roles: list, create, edit, delete | `authman.roles.read` / `create` / `update` / `delete` |
 | Sign-in attempts | `authman.security.read` |
 | Blocked access: unblock IPs, unlock accounts | `authman.security.read`; acting needs `authman.security.update` |
@@ -92,6 +100,57 @@ The role screen lists the abilities in `config('authman.permissions')`: group na
 ```
 
 Then run `php artisan authman:sync-permissions` (and on every deploy). It writes the catalog to the permission manager; `--prune` removes permissions it created that you no longer declare, and never touches system permissions or ones created another way. Your code keeps calling `Gate`, `can()`, `@can` and `can:` middleware as usual.
+
+## Users
+
+- **Creating a user:** send an invitation (the default) or set a temporary password they must change at their next sign-in. An invitation is a single-use link that expires after `invitations.expiry_hours`; only a hash of it is stored, and resending voids the old link. Accepting it sets the password, verifies the email address and signs the user in.
+- **Guards, checked inside every action (super admins pass every Gate check, so a policy wouldn't stop them):**
+  - only super admins edit, delete or change the permissions of a super admin or of anyone who can open the access admin (`authman.access`), so no admin can take over a stronger one; and only super admins give or remove the `super-admin` role
+  - changing roles needs `authman.roles.update` as well
+  - nobody deletes or deactivates themselves or the last active super admin, and nobody changes their own permissions
+- **Delete** moves the user to the trash and renames their email and username (`deleted_x7k2ab_ada@example.test`, `ada_deleted_x7k2ab`) so both can be reused at once. It also signs them out everywhere and removes their passkeys. **Restore** puts the originals back, unless someone took them meanwhile.
+- **Permanent delete** works on trashed users, needs a fresh identity check, and is refused while another table still points at the user through a foreign key that would block the delete. The message lists them as `table.column`. Without `SoftDeletes` on your user model there's no trash, and delete is permanent straight away.
+- **Your own code:** once `authman:install` adds `SoftDeletes`, a plain `$user->delete()` (the starter kit's "delete account" form, for example) only trashes the user, without freeing their email. Call `forceDelete()` where you mean a real delete.
+- **Per-user permissions** allow or deny single abilities on top of the user's roles, optionally until a date. A user's deny always wins. They're stored in the permission manager's `user_permissions`, so `can()` reads them.
+
+## Extending user data
+
+Your user table and model are yours: add columns with your own migrations. To show, validate and save them on authman's screens, declare them in `config/authman.php`:
+
+```php
+'user_fields' => [
+    'phone' => ['label' => 'Phone', 'type' => 'text', 'rules' => ['nullable', 'string', 'max:30'], 'on' => ['admin', 'profile']],
+    'department' => ['type' => 'select', 'options' => ['it' => 'IT', 'hr' => 'HR'], 'rules' => ['nullable', 'in:it,hr'], 'list' => true],
+],
+```
+
+Types: `text`, `textarea`, `email`, `number`, `select`, `multi-select` (cast the column to `array`), `date`, `switch`. `on` picks the admin user form and/or the profile page (default: admin only). `list` adds a column and filter to the user list.
+
+For anything a column can't hold, add a section class:
+
+```php
+use Illuminate\Contracts\Auth\Authenticatable;
+use VmEngine\Authman\Contracts\UserFormSection;
+
+final class AddressSection implements UserFormSection
+{
+    public function view(): string { return 'users.address-section'; } // inputs bind wire:model="extra.street"
+    public function rules(?Authenticatable $user): array { return ['street' => ['nullable', 'string', 'max:120']]; }
+    public function fill(?Authenticatable $user): array { return ['street' => (string) $user?->address?->street]; }
+    public function save(Authenticatable $user, array $data): void { $user->address()->updateOrCreate([], ['street' => $data['street'] ?? null]); }
+}
+```
+
+Register it in `user_sections` (`AddressSection::class` for the admin form, or `AddressSection::class => ['admin', 'profile']`). `save()` runs inside the transaction that saves the user, so if it throws, nothing is saved. Section keys share one `extra` namespace.
+
+## Impersonation
+
+Holders of `authman.users.impersonate` can sign in as another user from the user list. Never as a super admin, an inactive user or themselves; and only super admins can sign in as someone who can impersonate too.
+
+- A banner (`<x-authman::impersonation-banner />`) shows who you are signed in as, with **Stop** to switch back.
+- Meanwhile the pages in `impersonation.blocked_routes` (profile, security, password change, the admin screens…) answer 403, and Livewire actions from them are refused too.
+- Switching never fires Laravel's `Login` event, so it isn't recorded as their sign-in; listen for `ImpersonationStarted` / `ImpersonationStopped` instead.
+- Logging out while impersonating ends the whole session, without touching the user's remember-me token.
 
 ## Testing the package
 

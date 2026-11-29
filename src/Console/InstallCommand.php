@@ -19,8 +19,9 @@ final class InstallCommand extends Command
     {
         $this->publishConfig();
         $this->patchUserModel();
+        $this->patchSoftDeletes();
         $this->patchSettingsRoutes();
-        $this->patchLayouts(['views/layouts/app/sidebar.blade.php', 'views/layouts/app/header.blade.php', 'views/layouts/app.blade.php'], ['<flux:toast />', '<x-ui::confirm-dialog />']);
+        $this->patchLayouts(['views/layouts/app/sidebar.blade.php', 'views/layouts/app/header.blade.php', 'views/layouts/app.blade.php'], ['<flux:toast />', '<x-ui::confirm-dialog />', '<x-authman::impersonation-banner />']);
         $this->patchSidebar();
         $this->patchLayouts(['views/layouts/auth/simple.blade.php', 'views/layouts/auth/card.blade.php', 'views/layouts/auth/split.blade.php', 'views/layouts/auth.blade.php'], ['<flux:toast />']);
         $this->patchStylesheet();
@@ -74,6 +75,35 @@ final class InstallCommand extends Command
         }
 
         if ($patched !== $source && $this->confirmStep('Add HasAuthman, PermissionTrait and AuthmanUser to app/Models/User.php?')) {
+            file_put_contents($path, $patched);
+            $this->info('Updated app/Models/User.php.');
+        }
+    }
+
+    private function patchSoftDeletes(): void
+    {
+        $path = app_path('Models/User.php');
+
+        if (! is_file($path)) {
+            return;
+        }
+
+        $source = (string) file_get_contents($path);
+
+        // patchUserModel() was declined or couldn't run, and has already said so.
+        if (! str_contains($source, 'HasAuthman')) {
+            return;
+        }
+
+        $patched = UserModelPatcher::addSoftDeletes($source);
+
+        if ($patched === null) {
+            $this->warn('Could not add SoftDeletes to app/Models/User.php: add it by hand to get the user trash (restore, permanent delete).');
+
+            return;
+        }
+
+        if ($patched !== $source && $this->confirmStep('Add SoftDeletes to app/Models/User.php, so deleted users go to a trash you can restore from?')) {
             file_put_contents($path, $patched);
             $this->info('Updated app/Models/User.php.');
         }

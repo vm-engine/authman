@@ -62,4 +62,36 @@ final class UserModelPatcher
 
         return $head.$body;
     }
+
+    /**
+     * Add Laravel's SoftDeletes to the trait list that holds HasAuthman. Returns the source
+     * unchanged when it's already there, and null when there's no HasAuthman line to extend.
+     */
+    public static function addSoftDeletes(string $source): ?string
+    {
+        if (preg_match('/^[ \t]+use\s[^;]*\bSoftDeletes\b[^;]*;/m', $source) === 1) {
+            return $source;
+        }
+
+        $patched = (string) preg_replace('/^([ \t]+use\s[^;\n]*\bHasAuthman\b[^;\n]*);/m', '$1, SoftDeletes;', $source, 1, $count);
+
+        if ($count === 0) {
+            return null;
+        }
+
+        $import = 'use Illuminate\\Database\\Eloquent\\SoftDeletes;';
+
+        if (str_contains($patched, $import)) {
+            return $patched;
+        }
+
+        if (preg_match_all('/^use [^;]+;[ \t]*$/m', $patched, $uses, PREG_OFFSET_CAPTURE) === 0) {
+            return null;
+        }
+
+        $last = $uses[0][count($uses[0]) - 1];
+        $at = $last[1] + strlen($last[0]);
+
+        return substr($patched, 0, $at)."\n".$import.substr($patched, $at);
+    }
 }

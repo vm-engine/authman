@@ -4,6 +4,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -12,14 +13,16 @@ use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Events\ProfileUpdated;
+use VmEngine\Authman\Livewire\Concerns\WithUserFields;
 use VmEngine\Authman\Support\EmailChange;
+use VmEngine\Authman\Support\UserFields;
 
 /**
  * <livewire:authman::profile />: name, username, email (verified change) and avatar.
  */
 new class extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads, WithUserFields;
 
     public string $name = '';
 
@@ -44,6 +47,7 @@ new class extends Component
         $this->email = (string) $user->getAttribute('email');
         $this->pendingEmail = $user->getAttribute('pending_email');
         $this->avatarUrl = $user->avatarUrl();
+        $this->fillUserFields('profile', $user);
     }
 
     public function save(): void
@@ -58,15 +62,19 @@ new class extends Component
             $rules['username'] = ['nullable', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique($user::class, 'username')->ignore($user->getKey())];
         }
 
-        $validated = $this->validate($rules);
+        $userFields = app(UserFields::class);
+        $validated = $this->validate([...$rules, ...$userFields->rules('profile', $user)], [], $userFields->attributes('profile'));
 
-        $user->forceFill(['name' => $validated['name']]);
+        DB::transaction(function () use ($user, $validated, $userFields): void {
+            $user->forceFill(['name' => $validated['name']]);
 
-        if (config('authman.username.enabled')) {
-            $user->forceFill(['username' => ($validated['username'] ?? '') !== '' ? $validated['username'] : null]);
-        }
+            if (config('authman.username.enabled')) {
+                $user->forceFill(['username' => ($validated['username'] ?? '') !== '' ? $validated['username'] : null]);
+            }
 
-        $user->save();
+            $user->save();
+            $userFields->save('profile', $user, $this->fields, $this->extra);
+        });
 
         if (strcasecmp($validated['email'], (string) $user->getAttribute('email')) !== 0) {
             app(EmailChange::class)->request($user, $validated['email']);
