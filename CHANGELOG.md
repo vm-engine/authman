@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 - 2026-12-03
 
 First release: core authentication, the access admin and the activity log (sub-projects 1 to 3 of the synapps-auth port).
 
