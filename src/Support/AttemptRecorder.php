@@ -18,6 +18,8 @@ use VmEngine\Authman\Models\LoginAttempt;
  */
 final class AttemptRecorder
 {
+    public function __construct(private readonly GeoIp $geoIp) {}
+
     public function failure(
         Request $request,
         LoginChannel $channel,
@@ -47,6 +49,7 @@ final class AttemptRecorder
             'user_id' => $user?->getAuthIdentifier(),
             'login' => $login === null ? null : Str::limit($login, 250, ''),
             'ip_address' => $request->ip(),
+            'country_code' => $this->geoIp->forRequest($request),
             'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
             'channel' => $channel,
             'succeeded' => $succeeded,

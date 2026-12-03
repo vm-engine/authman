@@ -9,6 +9,7 @@ use Livewire\WithPagination;
 use VmEngine\Authman\Enums\LoginChannel;
 use VmEngine\Authman\Enums\LoginFailureReason;
 use VmEngine\Authman\Models\LoginAttempt;
+use VmEngine\Authman\Support\GeoIp;
 use VmEngine\WireUtil\RemembersQueryParams;
 use VmEngine\WireUtil\WithSortablePagination;
 
@@ -32,6 +33,10 @@ new class extends Component
     #[Url(except: '')]
     public string $reason = '';
 
+    /** ISO country code, or ''. */
+    #[Url(except: '')]
+    public string $country = '';
+
     /** Y-m-d or ''. */
     #[Url(except: '')]
     public string $from = '';
@@ -50,7 +55,7 @@ new class extends Component
      */
     protected function rememberedParams(): array
     {
-        return ['search', 'channel', 'result', 'reason', 'from', 'to'];
+        return ['search', 'channel', 'result', 'reason', 'country', 'from', 'to'];
     }
 
     /**
@@ -70,7 +75,7 @@ new class extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('search', 'channel', 'result', 'reason', 'from', 'to');
+        $this->reset('search', 'channel', 'result', 'reason', 'country', 'from', 'to');
         $this->forgetRememberedParams();
         $this->resetPage();
     }
@@ -86,11 +91,27 @@ new class extends Component
             ->when(LoginChannel::tryFrom($this->channel), fn ($query, LoginChannel $channel) => $query->where('channel', $channel))
             ->when($this->result !== '', fn ($query) => $query->where('succeeded', $this->result === 'success'))
             ->when(LoginFailureReason::tryFrom($this->reason), fn ($query, LoginFailureReason $reason) => $query->where('failure_reason', $reason))
+            ->when($this->country !== '', fn ($query) => $query->where('country_code', $this->country))
             ->when($this->validDate($this->from), fn ($query, string $from) => $query->where('created_at', '>=', $from.' 00:00:00'))
             ->when($this->validDate($this->to), fn ($query, string $to) => $query->where('created_at', '<=', $to.' 23:59:59'))
             ->orderBy($this->validatedSortField() === 'id' ? 'created_at' : $this->validatedSortField(), $this->validatedSortDirection())
             ->orderByDesc('id')
             ->paginate($this->validatedPerPage());
+    }
+
+    /**
+     * Countries present in the log.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    #[Computed]
+    public function countries(): array
+    {
+        return LoginAttempt::query()->whereNotNull('country_code')->distinct()->pluck('country_code')
+            ->map(fn (mixed $code): array => ['value' => (string) $code, 'label' => GeoIp::countryName((string) $code)])
+            ->sortBy('label')
+            ->values()
+            ->all();
     }
 
     private function validDate(string $date): ?string

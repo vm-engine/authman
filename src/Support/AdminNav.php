@@ -23,6 +23,7 @@ final class AdminNav
             ['label' => Translate::line('authman::authman.nav_roles'), 'route' => 'authman.admin.roles.index', 'icon' => 'shield-check', 'ability' => 'authman.roles.read', 'active' => 'authman.admin.roles.*'],
             ['label' => Translate::line('authman::authman.nav_attempts'), 'route' => 'authman.admin.security.attempts', 'icon' => 'clock', 'ability' => 'authman.security.read', 'active' => 'authman.admin.security.attempts'],
             ['label' => Translate::line('authman::authman.nav_blocked'), 'route' => 'authman.admin.security.blocked', 'icon' => 'no-symbol', 'ability' => 'authman.security.read', 'active' => 'authman.admin.security.blocked'],
+            ['label' => Translate::line('authman::authman.nav_activity'), 'route' => 'authman.admin.activity.index', 'icon' => 'document-text', 'ability' => 'authman.activity.read', 'active' => 'authman.admin.activity.*'],
         ];
     }
 

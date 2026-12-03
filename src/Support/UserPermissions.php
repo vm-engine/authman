@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Events\UserPermissionsChanged;
 use VmEngine\Authman\Models\Role;
 
 /**
@@ -68,6 +70,7 @@ final class UserPermissions
      */
     public function save(Model $user, array $overrides): void
     {
+        $before = $this->overrides($user);
         $ids = Permission::query()->whereIn('route', $this->catalog->abilities())->pluck('id', 'route');
         $rows = [];
 
@@ -101,6 +104,28 @@ final class UserPermissions
         if (method_exists($user, 'forgetCachedPermissions')) {
             $user->forgetCachedPermissions();
         }
+
+        $old = self::summary($before);
+        $new = self::summary($this->overrides($user));
+
+        if ($user instanceof AuthmanUser && $old !== $new) {
+            UserPermissionsChanged::dispatch($user, $old, $new);
+        }
+    }
+
+    /**
+     * @param  list<array{ability: string, effect: string, expires_at: string}>  $overrides
+     * @return array<string, string>
+     */
+    private static function summary(array $overrides): array
+    {
+        $summary = [];
+
+        foreach ($overrides as $override) {
+            $summary[$override['ability']] = $override['effect'].($override['expires_at'] === '' ? '' : ' until '.$override['expires_at']);
+        }
+
+        return $summary;
     }
 
     private function userPermissionsTable(): string

@@ -11,11 +11,13 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 use VmEngine\Authman\Enums\AccountStatus;
+use VmEngine\Authman\Enums\ActivityEvent;
 use VmEngine\Authman\Events\UserCreated;
 use VmEngine\Authman\Events\UserUpdated;
 use VmEngine\Authman\Models\Invitation;
 use VmEngine\Authman\Models\Role;
 use VmEngine\Authman\Notifications\InvitationMail;
+use VmEngine\Authman\Support\Audit;
 use VmEngine\Authman\Tests\Fixtures\NicknameSection;
 use VmEngine\Authman\Tests\Fixtures\User;
 
@@ -192,4 +194,20 @@ it('keeps admins from editing other admins, so nobody can take over a stronger a
     $other = grantAbilities(makeUser(['email' => 'other@example.test']), 'authman.access', 'authman.roles.update');
 
     Livewire::test('authman::admin.user-form', ['user' => (string) $other->id])->assertForbidden();
+});
+
+it('shows the user\'s recent activity to those who may read the log', function (): void {
+    $admin = formAdmin('authman.users.update');
+    $joe = makeUser(['email' => 'joe@example.test', 'name' => 'Joe']);
+    Audit::record(ActivityEvent::PasswordChanged->value, $joe, actor: $joe);
+
+    Livewire::test('authman::admin.user-form', ['user' => (string) $joe->id])
+        ->assertDontSee(__('authman::authman.user_recent_activity'));
+
+    $this->actingAs(grantAbilities($admin, 'authman.activity.read'));
+
+    Livewire::test('authman::admin.user-form', ['user' => (string) $joe->id])
+        ->assertSee(__('authman::authman.user_recent_activity'))
+        ->assertSee('Password changed')
+        ->assertSee(route('authman.admin.activity.index', ['user' => $joe->id]), false);
 });

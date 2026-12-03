@@ -23,6 +23,7 @@ Route::middleware(config('authman.routes.middleware', ['web']))->group(function 
         Route::livewire((string) config('authman.routes.security_path', 'settings/security'), 'authman::security')
             ->middleware(['verified', 'password.confirm'])
             ->name('security.edit');
+        Route::livewire((string) config('authman.routes.activity_path', 'settings/activity'), 'authman::account-activity')->name('authman.account-activity');
         Route::post('impersonation/stop', StopImpersonationController::class)->name('authman.impersonation.stop');
         Route::get('email/change/{id}/{hash}', VerifyEmailChangeController::class)
             ->middleware('signed')
@@ -43,4 +44,5 @@ Route::middleware([...(array) config('authman.routes.admin_middleware', ['web', 
         Route::livewire('roles/{role:slug}/edit', 'authman::admin.role-form')->name('roles.edit');
         Route::livewire('security/attempts', 'authman::admin.sign-in-attempts')->name('security.attempts');
         Route::livewire('security/blocked', 'authman::admin.blocked-access')->name('security.blocked');
+        Route::livewire('activity', 'authman::admin.activity')->name('activity.index');
     });

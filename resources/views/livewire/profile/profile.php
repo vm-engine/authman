@@ -14,6 +14,7 @@ use Livewire\WithFileUploads;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Events\ProfileUpdated;
 use VmEngine\Authman\Livewire\Concerns\WithUserFields;
+use VmEngine\Authman\Support\Audit;
 use VmEngine\Authman\Support\EmailChange;
 use VmEngine\Authman\Support\UserFields;
 
@@ -65,6 +66,9 @@ new class extends Component
         $userFields = app(UserFields::class);
         $validated = $this->validate([...$rules, ...$userFields->rules('profile', $user)], [], $userFields->attributes('profile'));
 
+        $tracked = ['name', 'username', ...array_keys($userFields->fields('profile'))];
+        $before = $user->only($tracked);
+
         DB::transaction(function () use ($user, $validated, $userFields): void {
             $user->forceFill(['name' => $validated['name']]);
 
@@ -85,7 +89,7 @@ new class extends Component
             Flux::toast(variant: 'success', text: __('authman::authman.profile_saved'));
         }
 
-        ProfileUpdated::dispatch($user);
+        ProfileUpdated::dispatch($user, Audit::diff($before, $user->only($tracked)));
     }
 
     public function cancelEmailChange(): void

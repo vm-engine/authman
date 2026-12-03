@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Events\UserRolesChanged;
+use VmEngine\Authman\Support\Users;
 
 final class SuperAdminCommand extends Command
 {
@@ -75,7 +77,9 @@ final class SuperAdminCommand extends Command
         }
 
         if (! $user->isSuperAdmin()) {
+            $before = Users::roleSlugs($user);
             $user->assignRole($slug);
+            UserRolesChanged::dispatch($user, $before, Users::roleSlugs($user));
         }
 
         $this->info("{$email} is a super admin.");

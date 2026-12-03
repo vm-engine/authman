@@ -93,6 +93,7 @@ return [
         'middleware' => ['web'],
         'profile_path' => 'settings/profile',
         'security_path' => 'settings/security',
+        'activity_path' => 'settings/activity',
         'admin_prefix' => 'admin/auth',
         'admin_middleware' => ['web', 'auth', 'verified'],
     ],
@@ -115,6 +116,7 @@ return [
             'authman.users.force_delete', 'authman.users.permissions', 'authman.users.impersonate',
             'authman.roles.read', 'authman.roles.create', 'authman.roles.update', 'authman.roles.delete',
             'authman.security.read', 'authman.security.update',
+            'authman.activity.read',
         ],
         'WebMS' => class_exists(Abilities::class)
             ? Abilities::ALL
@@ -122,6 +124,33 @@ return [
         'File manager' => class_exists(FmAction::class)
             ? ['fm.manage', ...array_map(static fn (string $action): string => 'fm.'.$action, FmAction::values())]
             : [],
+    ],
+
+    /*
+    | The country of sign-ins and activity entries. 'cloudflare' trusts the CF-IPCountry header
+    | (only behind Cloudflare). Otherwise a MaxMind GeoLite2 Country file is read: create a free
+    | MaxMind account, set the two keys below and run `php artisan authman:geoip-update` once;
+    | the scheduler then refreshes it weekly. Without a file, countries stay empty.
+    */
+    'geoip' => [
+        'cloudflare' => (bool) env('AUTHMAN_GEOIP_CLOUDFLARE', false),
+        'database' => env('AUTHMAN_GEOIP_DATABASE', storage_path('app/authman/GeoLite2-Country.mmdb')),
+        'account_id' => env('AUTHMAN_MAXMIND_ACCOUNT_ID'),
+        'license_key' => env('AUTHMAN_MAXMIND_LICENSE_KEY'),
+    ],
+
+    /*
+    | The activity log. 'models': Eloquent models whose changes are recorded, as
+    | Model::class => ['except' => ['column', ...]] or just Model::class. 'except' columns are
+    | never recorded on any model, and neither are a model's $hidden attributes. Longer values
+    | are cut to 'max_value_length' characters. 'retention_days' applies to the activity log and
+    | to sign-in attempts (null keeps them forever).
+    */
+    'audit' => [
+        'models' => [],
+        'except' => ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'created_at', 'updated_at', 'deleted_at'],
+        'max_value_length' => 1000,
+        'retention_days' => 365,
     ],
 
     /*
@@ -150,7 +179,7 @@ return [
     'impersonation' => [
         'blocked_routes' => [
             'profile.edit', 'security.edit', 'authman.password.change', 'authman.verify-identity',
-            'authman.email-change.verify', 'authman.admin.*',
+            'authman.email-change.verify', 'authman.account-activity', 'authman.admin.*',
             'user-password.update', 'user-profile-information.update', 'two-factor.*', 'passkey.*',
         ],
     ],

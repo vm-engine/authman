@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
 use LogicException;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Models\Role;
 
 /**
  * The host's user model (auth.providers.users.model), for authman's admin screens.
@@ -78,5 +79,21 @@ final class Users
         abort_unless($user instanceof Model && $user instanceof AuthmanUser, 403);
 
         return $user;
+    }
+
+    /**
+     * Slugs of the roles $user holds, sorted.
+     *
+     * @return list<string>
+     */
+    public static function roleSlugs(Model $user): array
+    {
+        $slugs = array_map(strval(...), Role::query()
+            ->whereHas('users', fn ($query) => $query->whereKey($user->getKey()))
+            ->pluck('slug')
+            ->all());
+        sort($slugs);
+
+        return $slugs;
     }
 }

@@ -18,6 +18,7 @@ php artisan authman:install          # asks before each change; --force applies 
 php artisan migrate
 php artisan authman:sync-permissions   # also on every deploy
 php artisan authman:super-admin you@example.com
+php artisan authman:geoip-update       # optional: countries (see "Country lookup")
 npm run build
 ```
 
@@ -53,6 +54,11 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 | `user_fields` / `user_sections` | none | Extra user data (see below) |
 | `invitations.expiry_hours` | 48 | How long an invitation link works |
 | `impersonation.blocked_routes` | credential and admin pages | Pages that refuse while signed in as someone else |
+| `audit.models` / `audit.except` | none / secrets and timestamps | Models recorded in the activity log, and columns never recorded |
+| `audit.max_value_length` | 1000 | Longer recorded values are cut |
+| `audit.retention_days` | 365 | Activity log and sign-in attempts; `null` keeps them |
+| `geoip.*` | Cloudflare header off, MaxMind file in `storage/app/authman` | Country lookup (below) |
+| `routes.activity_path` | `settings/activity` | The signed-in user's own activity page |
 | `permissions` | Access, WebMS, File manager | The permission catalog (below) |
 
 ## Behaviour worth knowing
@@ -67,7 +73,7 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
   - In Livewire actions, use `WithOtpProtection` and `if (! $this->ensureOtpVerified()) { return; }`.
 - **Unlocking:** `php artisan authman:unblock --ip=1.2.3.4` or `--user=email|username|id`. A password reset also lifts an account lock.
 - **Passkeys** are listed and removed by delete token, never by id.
-- **Events** for an audit log to subscribe to: `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`, `UserCreated`, `UserUpdated`, `UserDeleted` (`$permanent`), `ImpersonationStarted`, `ImpersonationStopped`.
+- **Events** for an audit log to subscribe to: `UserLoggedIn`, `LoginFailed`, `UserLocked`, `IpBlocked`, `PasswordChanged`, `ProfileUpdated`, `EmailChanged`, `UserCreated`, `UserUpdated`, `UserDeleted` (`$permanent`), `ImpersonationStarted`, `ImpersonationStopped`, `RoleCreated`, `RoleUpdated`, `RoleDeleted`, `UserRolesChanged`, `UserPermissionsChanged`. `UserUpdated` and `ProfileUpdated` carry `$changes`.
 - **Cache settings authman changes:**
   - **`cache.serializable_classes`** gets `Illuminate\Support\Collection` added. The permission manager caches permission lists as a Collection. Laravel 13 doesn't unserialize objects by default, so without this entry every cache hit on a database, file or Redis store comes back broken. A host value of `true`, or no value at all, already allows every class and is left unchanged.
   - **`fortify.limiters.login`** is switched off, because authman's account lock and IP block replace it.
@@ -85,6 +91,7 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 | Roles: list, create, edit, delete | `authman.roles.read` / `create` / `update` / `delete` |
 | Sign-in attempts | `authman.security.read` |
 | Blocked access: unblock IPs, unlock accounts | `authman.security.read`; acting needs `authman.security.update` |
+| Activity log | `authman.activity.read` |
 
 Roles get an allow-only permission matrix and an optional "inherits from" role (its permissions show as locked cells). System roles (`is_system`, or the super-admin slug) can't be edited or deleted; roles still given to users, or inherited by other roles, can't be deleted. Deletes and unblocks go by delete token, never by id.
 
@@ -151,6 +158,32 @@ Holders of `authman.users.impersonate` can sign in as another user from the user
 - Meanwhile the pages in `impersonation.blocked_routes` (profile, security, password change, the admin screens…) answer 403, and Livewire actions from them are refused too.
 - Switching never fires Laravel's `Login` event, so it isn't recorded as their sign-in; listen for `ImpersonationStarted` / `ImpersonationStopped` instead.
 - Logging out while impersonating ends the whole session, without touching the user's remember-me token.
+
+## Activity log
+
+authman records, in the `activities` table:
+
+- its own events: sign-in security (password, email, profile, lockouts, IP blocks), users (created, updated, trashed, deleted, roles, per-user permissions), roles (created, updated with the permissions added and removed, deleted) and impersonation;
+- changes to the models you list in `authman.audit.models`: `Invoice::class => ['except' => ['internal_notes']]`, or just `Invoice::class`. Created, updated (only the changed columns), deleted and restored are recorded. The global `audit.except` columns and a model's `$hidden` attributes are never recorded;
+- your own entries: `Audit::record('shop.refund', $order, ['amount' => 25], 'Refunded an order')`. A description may be a lang key. In console code, name the actor: `Audit::record(..., actor: $user)`.
+
+Good to know:
+
+- **Who:** while someone is signed in as another user, the entry shows "Admin (as Ada)". Console and queue work show "System", without an IP address.
+- **When:** entries are written after the surrounding transaction commits, so a rolled-back change leaves no trace.
+- **Not recorded:** sign-ins (see Sign-in attempts), and model changes made with `saveQuietly()`, `withoutEvents()` or a mass `query()->update()`.
+- **At rest:** the before/after values are encrypted with `APP_KEY`; when rotating the key, set `APP_PREVIOUS_KEYS`.
+- **Screens:** the admin log (filters, a details dialog, `authman.activity.read`), a "Recent activity" panel on the user page, and Settings → Activity for everyone: their own sign-ins and actions. The last one is closed while someone is signed in as them.
+- **Retention:** `audit.retention_days` (default 365, `null` keeps everything) prunes the log and sign-in attempts. authman schedules `model:prune` daily, so the host must run the scheduler (`schedule:run`).
+
+## Country lookup
+
+Sign-in attempts and activity entries carry a country. Either:
+
+- set `AUTHMAN_MAXMIND_ACCOUNT_ID` and `AUTHMAN_MAXMIND_LICENSE_KEY` (a free GeoLite2 account) and run `php artisan authman:geoip-update`; it is scheduled weekly from then on, and keeps the current file if a download fails, or
+- set `AUTHMAN_GEOIP_CLOUDFLARE=true` when the app sits behind Cloudflare, to trust its `CF-IPCountry` header.
+
+Private and reserved addresses have no country. To use another provider, bind your own `VmEngine\Authman\Contracts\CountryDatabase`.
 
 ## Testing the package
 

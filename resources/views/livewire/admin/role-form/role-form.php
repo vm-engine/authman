@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use VmEngine\Authman\Events\RoleCreated;
+use VmEngine\Authman\Events\RoleUpdated;
 use VmEngine\Authman\Models\Role;
 use VmEngine\Authman\Support\PermissionCatalog;
 use VmEngine\Authman\Support\RolePermissions;
@@ -156,6 +158,8 @@ new class extends Component
             'permissions.*' => ['string'],
         ]);
 
+        $before = $role === null ? null : $this->snapshot($role);
+
         try {
             $role = DB::transaction(function () use ($role): Role {
                 $role ??= Role::query()->create(['name' => $this->name, 'slug' => $this->slug]);
@@ -171,11 +175,30 @@ new class extends Component
             return;
         }
 
+        if ($before === null) {
+            RoleCreated::dispatch($role, $this->snapshot($role));
+        } else {
+            RoleUpdated::dispatch($role, $before, $this->snapshot($role));
+        }
+
         Flux::toast(variant: 'success', text: __('authman::authman.role_saved'));
 
         if ($this->roleSlug === null) {
             $this->redirectRoute('authman.admin.roles.edit', ['role' => $role->slug], navigate: true);
         }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshot(Role $role): array
+    {
+        return [
+            'name' => $role->name,
+            'description' => $role->description,
+            'parent' => $role->inherits()->value('slug'),
+            'permissions' => app(RolePermissions::class)->granted($role),
+        ];
     }
 
     private function syncParent(Role $role): void

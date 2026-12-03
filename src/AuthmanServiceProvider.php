@@ -6,6 +6,7 @@ namespace VmEngine\Authman;
 
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
@@ -16,21 +17,28 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
+use VmEngine\Authman\Console\GeoIpUpdateCommand;
 use VmEngine\Authman\Console\InstallCommand;
 use VmEngine\Authman\Console\SuperAdminCommand;
 use VmEngine\Authman\Console\SyncPermissionsCommand;
 use VmEngine\Authman\Console\UnblockCommand;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Contracts\CountryDatabase;
 use VmEngine\Authman\Http\Middleware\EnsureAccountActive;
 use VmEngine\Authman\Http\Middleware\GuardPasskeyLogin;
 use VmEngine\Authman\Http\Middleware\HandleImpersonation;
 use VmEngine\Authman\Http\Middleware\RequireOtp;
 use VmEngine\Authman\Http\Middleware\RequirePasswordChange;
 use VmEngine\Authman\Http\Middleware\RequireTwoFactorRefresh;
+use VmEngine\Authman\Listeners\ActivitySubscriber;
 use VmEngine\Authman\Listeners\RecordSuccessfulLogin;
 use VmEngine\Authman\Listeners\RecordTwoFactorFailure;
+use VmEngine\Authman\Models\Activity;
+use VmEngine\Authman\Models\LoginAttempt;
 use VmEngine\Authman\Models\Passkey;
 use VmEngine\Authman\Support\FortifyConfigurator;
+use VmEngine\Authman\Support\MaxMindCountryDatabase;
+use VmEngine\Authman\Support\ModelAuditor;
 
 final class AuthmanServiceProvider extends ServiceProvider
 {
@@ -44,6 +52,8 @@ final class AuthmanServiceProvider extends ServiceProvider
         config(['fortify.limiters.login' => null]);
 
         $this->allowPermissionCacheValues();
+
+        $this->app->singleton(CountryDatabase::class, static fn (): CountryDatabase => new MaxMindCountryDatabase((string) config('authman.geoip.database')));
     }
 
     /**
@@ -69,6 +79,7 @@ final class AuthmanServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, RecordSuccessfulLogin::class);
         Event::listen(TwoFactorAuthenticationFailed::class, RecordTwoFactorFailure::class);
+        Event::subscribe(ActivitySubscriber::class);
 
         Passkeys::usePasskeyModel(Passkey::class);
         Passkeys::authorizeLoginUsing(
@@ -100,13 +111,26 @@ final class AuthmanServiceProvider extends ServiceProvider
         // One login field for email or username; password reset keeps fortify.email.
         config(['fortify.username' => 'login']);
 
-        // After every provider has booted, so authman's Fortify setup wins over the host's.
+        // After every provider has booted: authman's Fortify setup wins over the host's, and the
+        // host's models and config are ready for the activity log.
         $this->app->booted(static function (): void {
             FortifyConfigurator::configure();
+            ModelAuditor::observeConfigured();
+        });
+
+        // Runs only when the host runs the scheduler (cron `schedule:run`).
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            if (filled(config('authman.geoip.account_id')) && filled(config('authman.geoip.license_key'))) {
+                $schedule->command('authman:geoip-update')->weekly();
+            }
+
+            if (is_numeric(config('authman.audit.retention_days'))) {
+                $schedule->command('model:prune', ['--model' => [Activity::class, LoginAttempt::class]])->daily();
+            }
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, SuperAdminCommand::class, SyncPermissionsCommand::class, UnblockCommand::class]);
+            $this->commands([GeoIpUpdateCommand::class, InstallCommand::class, SuperAdminCommand::class, SyncPermissionsCommand::class, UnblockCommand::class]);
             $this->publishes([__DIR__.'/../config/authman.php' => config_path('authman.php')], 'authman-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/authman')], 'authman-lang');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/authman')], 'authman-views');

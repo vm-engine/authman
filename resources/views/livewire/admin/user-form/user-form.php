@@ -17,10 +17,13 @@ use Livewire\Component;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Enums\AccountStatus;
 use VmEngine\Authman\Events\UserCreated;
+use VmEngine\Authman\Events\UserRolesChanged;
 use VmEngine\Authman\Events\UserUpdated;
 use VmEngine\Authman\Livewire\Concerns\WithUserFields;
+use VmEngine\Authman\Models\Activity;
 use VmEngine\Authman\Models\LoginAttempt;
 use VmEngine\Authman\Models\Role;
+use VmEngine\Authman\Support\Audit;
 use VmEngine\Authman\Support\Invitations;
 use VmEngine\Authman\Support\Lockout;
 use VmEngine\Authman\Support\UserFields;
@@ -88,7 +91,7 @@ new class extends Component
         $this->status = $target->isActive() ? AccountStatus::Active->value : AccountStatus::Inactive->value;
         $this->emailOtp = (bool) $target->getAttribute('email_otp_enabled');
         $this->passwordExpiryDays = (string) $target->getAttribute('password_expiry_days');
-        $this->roles = $this->currentRoles($target);
+        $this->roles = Users::roleSlugs($target);
         $this->mustChangePassword = false;
         $this->fillUserFields('admin', $target);
     }
@@ -140,6 +143,17 @@ new class extends Component
             : LoginAttempt::query()->where('user_id', $this->userId)->latest('id')->limit(10)->get();
     }
 
+    /**
+     * @return Collection<int, Activity>
+     */
+    #[Computed]
+    public function recentActivity(): Collection
+    {
+        return $this->userId === null || ! Gate::allows('authman.activity.read')
+            ? new Collection
+            : Activity::query()->involving($this->userId)->with(['user', 'impersonator'])->latest('id')->limit(10)->get();
+    }
+
     public function save(): void
     {
         $actor = Users::actor();
@@ -168,7 +182,9 @@ new class extends Component
             ...$userFields->rules('admin', $target),
         ], [], $userFields->attributes('admin'));
 
-        $current = $target === null ? [] : $this->currentRoles($target);
+        $current = $target === null ? [] : Users::roleSlugs($target);
+        $tracked = ['name', 'email', 'username', 'status', 'email_verified_at', 'email_otp_enabled', 'password_expiry_days', 'must_change_password', ...array_keys($userFields->fields('admin'))];
+        $before = $target?->only($tracked) ?? [];
         $refusal = app(UserGuard::class)->cannotChangeRoles($actor, $target, $current, array_values(array_unique($this->roles)));
 
         if ($refusal !== null) {
@@ -234,12 +250,24 @@ new class extends Component
             return $user;
         });
 
-        if ($target === null) {
-            if ($this->passwordMode === 'invite') {
-                app(Invitations::class)->send($user);
-            }
+        if ($target === null && $this->passwordMode === 'invite') {
+            app(Invitations::class)->send($user);
+        }
 
+        if ($target === null) {
             UserCreated::dispatch($user);
+        } else {
+            UserUpdated::dispatch($user, Audit::diff($before, $user->only($tracked)));
+        }
+
+        $wanted = array_values(array_unique($this->roles));
+        sort($wanted);
+
+        if ($current !== $wanted) {
+            UserRolesChanged::dispatch($user, $current, $wanted);
+        }
+
+        if ($target === null) {
             Flux::toast(variant: 'success', text: $this->passwordMode === 'invite'
                 ? __('authman::authman.user_created_invited', ['email' => $this->email])
                 : __('authman::authman.user_created'));
@@ -247,11 +275,9 @@ new class extends Component
 
             return;
         }
-
-        UserUpdated::dispatch($user);
         $this->reset('password');
         $this->mustChangePassword = false;
-        unset($this->editedUser, $this->recentLogins, $this->hasAccountActions);
+        unset($this->editedUser, $this->recentLogins, $this->recentActivity, $this->hasAccountActions);
         Flux::toast(variant: 'success', text: __('authman::authman.user_saved'));
     }
 
@@ -299,19 +325,6 @@ new class extends Component
         abort_if($this->userId === null, 404);
 
         return $this->target($this->userId);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function currentRoles(Model $user): array
-    {
-        return Role::query()
-            ->whereHas('users', fn ($query) => $query->whereKey($user->getKey()))
-            ->pluck('slug')
-            ->map(fn (mixed $slug): string => (string) $slug)
-            ->values()
-            ->all();
     }
 
     public function render(): View

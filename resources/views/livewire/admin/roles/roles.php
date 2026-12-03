@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use VmEngine\Authman\Events\RoleDeleted;
 use VmEngine\Authman\Models\Role;
 use VmEngine\WireUtil\RemembersQueryParams;
 use VmEngine\WireUtil\WithSortablePagination;
@@ -83,6 +84,7 @@ new class extends Component
 
         $role->forgetCachedPermissions();
         $role->delete();
+        RoleDeleted::dispatch($role);
         Flux::toast(variant: 'success', text: __('authman::authman.role_deleted'));
     }
 

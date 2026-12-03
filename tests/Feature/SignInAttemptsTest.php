@@ -45,3 +45,13 @@ it('lists and filters sign-in attempts', function (): void {
     $component->call('clearFilters');
     expect($component->instance()->attempts->total())->toBe(3);
 });
+
+it('shows and filters by country', function (): void {
+    $this->actingAs(grantAbilities(makeUser(['email' => 'admin@example.test']), 'authman.access', 'authman.security.read'));
+    LoginAttempt::query()->where('ip_address', '10.0.0.2')->update(['country_code' => 'ID']);
+
+    $component = Livewire::test('authman::admin.sign-in-attempts')->assertSee('Indonesia');
+
+    expect($component->instance()->countries)->toBe([['value' => 'ID', 'label' => 'Indonesia']])
+        ->and($component->set('country', 'ID')->instance()->attempts->total())->toBe(1);
+});

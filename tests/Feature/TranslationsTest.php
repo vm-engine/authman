@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
+use VmEngine\Authman\Enums\ActivityEvent;
 use VmEngine\Authman\Enums\LoginChannel;
 use VmEngine\Authman\Enums\LoginFailureReason;
 
@@ -31,6 +32,15 @@ it('has a line for every sign-in channel and failure reason', function (): void 
     $keys = [
         ...array_map(static fn (LoginChannel $case): string => 'channel_'.$case->value, LoginChannel::cases()),
         ...array_map(static fn (LoginFailureReason $case): string => 'reason_'.$case->value, LoginFailureReason::cases()),
+    ];
+
+    expect(array_values(array_diff($keys, array_keys(authmanLang('en')))))->toBe([]);
+});
+
+it('has a line for every activity event and group', function (): void {
+    $keys = [
+        ...array_map(static fn (ActivityEvent $event): string => 'activity_'.$event->value, ActivityEvent::cases()),
+        ...array_map(static fn (string $group): string => 'activity_group_'.$group, ActivityEvent::GROUPS),
     ];
 
     expect(array_values(array_diff($keys, array_keys(authmanLang('en')))))->toBe([]);

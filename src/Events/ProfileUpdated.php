@@ -11,5 +11,8 @@ final class ProfileUpdated
 {
     use Dispatchable;
 
-    public function __construct(public readonly AuthmanUser $user) {}
+    /**
+     * @param  array<string, array<string, mixed>>  $changes  Audit::diff() of the saved fields; [] when nothing changed
+     */
+    public function __construct(public readonly AuthmanUser $user, public readonly array $changes = []) {}
 }

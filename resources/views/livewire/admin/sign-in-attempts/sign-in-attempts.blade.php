@@ -23,9 +23,15 @@
                 <flux:select.option :value="$option->value">{{ __('authman::authman.reason_'.$option->value) }}</flux:select.option>
             @endforeach
         </flux:select>
-        <flux:button variant="ghost" wire:click="clearFilters">{{ __('authman::authman.filter_clear') }}</flux:button>
+        <flux:select wire:model.live="country" :label="__('authman::authman.filter_country')" label:sr-only>
+            <flux:select.option value="">{{ __('authman::authman.filter_country') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
+            @foreach ($this->countries as $option)
+                <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
+            @endforeach
+        </flux:select>
         <x-ui::datepicker wire:model.live="from" :placeholder="__('authman::authman.filter_from')" :aria-label="__('authman::authman.filter_from')" />
         <x-ui::datepicker wire:model.live="to" :placeholder="__('authman::authman.filter_to')" :aria-label="__('authman::authman.filter_to')" />
+        <flux:button variant="ghost" wire:click="clearFilters">{{ __('authman::authman.filter_clear') }}</flux:button>
     </div>
 
     @if ($this->attempts->isEmpty())
@@ -36,6 +42,7 @@
                 <flux:table.column sortable :sorted="$sortField === 'created_at' || $sortField === 'id'" :direction="$sortDirection" wire:click="sortBy('created_at')">{{ __('authman::authman.col_time') }}</flux:table.column>
                 <flux:table.column>{{ __('authman::authman.col_login') }}</flux:table.column>
                 <flux:table.column>{{ __('authman::authman.col_ip') }}</flux:table.column>
+                <flux:table.column>{{ __('authman::authman.col_country') }}</flux:table.column>
                 <flux:table.column>{{ __('authman::authman.col_channel') }}</flux:table.column>
                 <flux:table.column>{{ __('authman::authman.col_result') }}</flux:table.column>
                 <flux:table.column>{{ __('authman::authman.col_agent') }}</flux:table.column>
@@ -46,6 +53,7 @@
                         <flux:table.cell class="whitespace-nowrap">{{ $attempt->created_at?->format('Y-m-d H:i:s') }}</flux:table.cell>
                         <flux:table.cell>{{ $attempt->user?->name ?? $attempt->login ?? '—' }}</flux:table.cell>
                         <flux:table.cell class="font-mono text-xs">{{ $attempt->ip_address }}</flux:table.cell>
+                        <flux:table.cell>{{ $attempt->countryName() ?? '—' }}</flux:table.cell>
                         <flux:table.cell>{{ __('authman::authman.channel_'.$attempt->channel->value) }}</flux:table.cell>
                         <flux:table.cell>
                             @if ($attempt->succeeded)

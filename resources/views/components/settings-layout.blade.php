@@ -23,6 +23,10 @@
                 :href="route('security.edit')"
                 wire:navigate
             >{{ __('authman::authman.security_title') }}</flux:navlist.item>
+            <flux:navlist.item
+                :href="route('authman.account-activity')"
+                wire:navigate
+            >{{ __('authman::authman.account_activity_title') }}</flux:navlist.item>
             @foreach (config('authman.profile.extra_links', []) as $link)
                 @if (Route::has($link['route']))
                     <flux:navlist.item

@@ -8,12 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use VmEngine\Authman\Enums\LoginChannel;
 use VmEngine\Authman\Enums\LoginFailureReason;
+use VmEngine\Authman\Models\Concerns\PrunedAfterRetention;
+use VmEngine\Authman\Support\GeoIp;
 
 final class LoginAttempt extends Model
 {
+    use PrunedAfterRetention;
+
     public const UPDATED_AT = null;
 
-    protected $fillable = ['user_id', 'login', 'ip_address', 'user_agent', 'channel', 'succeeded', 'failure_reason'];
+    protected $fillable = ['user_id', 'login', 'ip_address', 'country_code', 'user_agent', 'channel', 'succeeded', 'failure_reason'];
 
     /**
      * @return array<string, string>
@@ -37,5 +41,12 @@ final class LoginAttempt extends Model
         $model = config('auth.providers.users.model');
 
         return $this->belongsTo($model, 'user_id');
+    }
+
+    public function countryName(): ?string
+    {
+        $code = $this->getAttribute('country_code');
+
+        return is_string($code) && $code !== '' ? GeoIp::countryName($code) : null;
     }
 }

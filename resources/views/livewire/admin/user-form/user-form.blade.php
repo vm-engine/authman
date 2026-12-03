@@ -121,6 +121,22 @@
                         <flux:text>{{ __('authman::authman.user_recent_logins_empty') }}</flux:text>
                     @endforelse
                 </flux:card>
+                @can('authman.activity.read')
+                    <flux:card class="space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <flux:heading>{{ __('authman::authman.user_recent_activity') }}</flux:heading>
+                            <flux:link :href="route('authman.admin.activity.index', ['user' => $userId])" wire:navigate class="text-sm">{{ __('authman::authman.activity_view_all') }}</flux:link>
+                        </div>
+                        @forelse ($this->recentActivity as $activity)
+                            <div wire:key="activity-{{ $activity->id }}" class="text-sm">
+                                <div class="text-zinc-800 dark:text-zinc-200">{{ $activity->sentence() }}</div>
+                                <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $activity->created_at?->format('Y-m-d H:i') }} · {{ $activity->actorLabel() }}</div>
+                            </div>
+                        @empty
+                            <flux:text>{{ __('authman::authman.user_recent_activity_empty') }}</flux:text>
+                        @endforelse
+                    </flux:card>
+                @endcan
             </aside>
         @endif
     </div>
