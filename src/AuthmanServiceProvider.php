@@ -17,6 +17,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 use Laravel\Passkeys\Passkeys;
 use Livewire\Livewire;
+use VmEngine\Authman\Console\AddMenuCommand;
 use VmEngine\Authman\Console\GeoIpUpdateCommand;
 use VmEngine\Authman\Console\InstallCommand;
 use VmEngine\Authman\Console\SuperAdminCommand;
@@ -130,7 +131,7 @@ final class AuthmanServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GeoIpUpdateCommand::class, InstallCommand::class, SuperAdminCommand::class, SyncPermissionsCommand::class, UnblockCommand::class]);
+            $this->commands([AddMenuCommand::class, GeoIpUpdateCommand::class, InstallCommand::class, SuperAdminCommand::class, SyncPermissionsCommand::class, UnblockCommand::class]);
             $this->publishes([__DIR__.'/../config/authman.php' => config_path('authman.php')], 'authman-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/authman')], 'authman-lang');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/authman')], 'authman-views');

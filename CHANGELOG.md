@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 - 2026-12-04
+
+### Added
+
+- **Sidebar menu config.** `nav.items` in `config/authman.php` holds the menu `<x-authman::admin-nav />` renders: links (`label`, `route`, `icon`, `ability`, `active`) and package nav groups (`['component' => 'vendor::name']`, e.g. `webms::admin-sidebar`). Component entries are skipped when their view does not exist.
+- **`authman:add-menu vendor::name`** adds a package's nav component to `nav.items` in the host `config/authman.php` (and copies authman's default section first if the host config has none). It reports failure instead of success when the config's `nav` block has an unexpected shape.
+
+### Changed
+
+- The five access admin links moved from code into the default `nav.items` (each lists `authman.access` plus its own ability, as before). A host config published before this release has no `nav` key and gets the defaults.
+- Entries added through `nav.items` need only their own ability, not `authman.access`.
+- `vm-engine/ui-kit` constraint widened to `^0.1 || ^0.2`.
+
 ## 0.1.0 - 2026-12-03
 
 First release: core authentication, the access admin and the activity log (sub-projects 1 to 3 of the synapps-auth port).

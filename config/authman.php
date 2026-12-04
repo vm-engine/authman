@@ -82,6 +82,22 @@ return [
         'expiry_minutes' => 60,
     ],
 
+    /*
+    | The sidebar menu (<x-authman::admin-nav />). A link: label (text or translation key), route,
+    | icon, ability (one, or a list that must all pass), active (route pattern). Or a package's own
+    | nav group: ['component' => 'vendor::name'] (`php artisan authman:add-menu vendor::name`).
+    | Links whose route is missing or ability fails are hidden.
+    */
+    'nav' => [
+        'items' => [
+            ['label' => 'authman::authman.nav_users', 'route' => 'authman.admin.users.index', 'icon' => 'users', 'ability' => ['authman.access', 'authman.users.read'], 'active' => 'authman.admin.users.*'],
+            ['label' => 'authman::authman.nav_roles', 'route' => 'authman.admin.roles.index', 'icon' => 'shield-check', 'ability' => ['authman.access', 'authman.roles.read'], 'active' => 'authman.admin.roles.*'],
+            ['label' => 'authman::authman.nav_attempts', 'route' => 'authman.admin.security.attempts', 'icon' => 'clock', 'ability' => ['authman.access', 'authman.security.read'], 'active' => 'authman.admin.security.attempts'],
+            ['label' => 'authman::authman.nav_blocked', 'route' => 'authman.admin.security.blocked', 'icon' => 'no-symbol', 'ability' => ['authman.access', 'authman.security.read'], 'active' => 'authman.admin.security.blocked'],
+            ['label' => 'authman::authman.nav_activity', 'route' => 'authman.admin.activity.index', 'icon' => 'document-text', 'ability' => ['authman.access', 'authman.activity.read'], 'active' => 'authman.admin.activity.*'],
+        ],
+    ],
+
     /* Extra links in the profile/security side navigation, shown when the route exists. */
     'profile' => [
         'extra_links' => [

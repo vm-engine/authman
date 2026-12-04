@@ -8,48 +8,43 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
 /**
- * authman's admin screens for the host sidebar: only those the user may open and whose
- * route exists (the users screen arrives in plan 2b).
+ * The sidebar menu, read from config('authman.nav.items'): links (label, route, icon, ability,
+ * active) and package nav groups (['component' => 'vendor::name']).
  */
 final class AdminNav
 {
     /**
-     * @return list<array{label: string, route: string, icon: string, ability: string, active: string}>
-     */
-    public static function items(): array
-    {
-        return [
-            ['label' => Translate::line('authman::authman.nav_users'), 'route' => 'authman.admin.users.index', 'icon' => 'users', 'ability' => 'authman.users.read', 'active' => 'authman.admin.users.*'],
-            ['label' => Translate::line('authman::authman.nav_roles'), 'route' => 'authman.admin.roles.index', 'icon' => 'shield-check', 'ability' => 'authman.roles.read', 'active' => 'authman.admin.roles.*'],
-            ['label' => Translate::line('authman::authman.nav_attempts'), 'route' => 'authman.admin.security.attempts', 'icon' => 'clock', 'ability' => 'authman.security.read', 'active' => 'authman.admin.security.attempts'],
-            ['label' => Translate::line('authman::authman.nav_blocked'), 'route' => 'authman.admin.security.blocked', 'icon' => 'no-symbol', 'ability' => 'authman.security.read', 'active' => 'authman.admin.security.blocked'],
-            ['label' => Translate::line('authman::authman.nav_activity'), 'route' => 'authman.admin.activity.index', 'icon' => 'document-text', 'ability' => 'authman.activity.read', 'active' => 'authman.admin.activity.*'],
-        ];
-    }
-
-    /**
-     * @return list<array{label: string, url: string, icon: string, current: bool}>
+     * @return list<array{label?: string, url?: string, icon?: string, current?: bool, component?: string}>
      */
     public static function visible(): array
     {
         $user = auth()->user();
 
-        if ($user === null || ! Gate::forUser($user)->allows('authman.access')) {
+        if ($user === null) {
             return [];
         }
 
         $visible = [];
 
-        foreach (self::items() as $item) {
-            if (! Route::has($item['route']) || ! Gate::forUser($user)->allows($item['ability'])) {
+        foreach ((array) config('authman.nav.items', []) as $item) {
+            if (isset($item['component'])) {
+                // ponytail: assumes the package keeps its nav at <ns>::components.<name>
+                if (view()->exists(str_replace('::', '::components.', $item['component']))) {
+                    $visible[] = ['component' => $item['component']];
+                }
+
+                continue;
+            }
+
+            if (! Route::has($item['route']) || ! Gate::forUser($user)->check((array) $item['ability'])) {
                 continue;
             }
 
             $visible[] = [
-                'label' => $item['label'],
+                'label' => Translate::line($item['label']),
                 'url' => route($item['route']),
                 'icon' => $item['icon'],
-                'current' => request()->routeIs($item['active']),
+                'current' => request()->routeIs($item['active'] ?? $item['route']),
             ];
         }
 

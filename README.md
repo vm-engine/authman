@@ -48,6 +48,7 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 | `otp_protect.remember_minutes` | 15 | How long a verify-identity check lasts |
 | `recaptcha.*` | off | reCAPTCHA v2 on login and registration (`AUTHMAN_RECAPTCHA`, `RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`) |
 | `avatar.*` | `public` disk, 2048 KB, 1024 px | Profile pictures |
+| `nav.items` | the five access admin links | The sidebar menu: links, or a package nav group (`['component' => 'webms::admin-sidebar']`). Add one with `php artisan authman:add-menu webms::admin-sidebar` |
 | `profile.extra_links` | Appearance | Extra links in the settings navigation |
 | `routes.*` | `web`, `settings/profile`, `settings/security` | Middleware and profile paths |
 | `routes.admin_prefix` / `admin_middleware` | `admin/auth` / `web`, `auth`, `verified` | Where the access admin lives |

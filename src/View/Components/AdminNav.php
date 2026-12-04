@@ -13,7 +13,7 @@ use VmEngine\Authman\Support\AdminNav as AdminNavItems;
  */
 final class AdminNav extends Component
 {
-    /** @var list<array{label: string, url: string, icon: string, current: bool}> */
+    /** @var list<array{label?: string, url?: string, icon?: string, current?: bool, component?: string}> */
     public array $items;
 
     public function __construct()
