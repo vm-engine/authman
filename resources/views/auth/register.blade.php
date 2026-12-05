@@ -54,6 +54,12 @@
                 placeholder="email@example.com"
             />
 
+            @if ($fieldsView = config('authman.registration.fields_view'))
+                @include($fieldsView)
+            @else
+                <x-authman::register-fields />
+            @endif
+
             <!-- Password -->
             <flux:input
                 name="password"

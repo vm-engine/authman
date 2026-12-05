@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\Authman\Support;
 
+use BackedEnum;
 use DateTimeInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -77,9 +78,9 @@ final class UserFields
             $value = $user?->getAttribute($key);
             $values[$key] = match ($field['type']) {
                 'switch' => (bool) $value,
-                'multi-select' => array_values(array_map('strval', (array) ($value ?? []))),
-                'date' => $value instanceof DateTimeInterface ? $value->format('Y-m-d') : (string) $value,
-                default => $value === null ? '' : (string) $value,
+                'multi-select' => array_values(array_map(self::scalar(...), (array) ($value ?? []))),
+                'date' => $value instanceof DateTimeInterface ? $value->format('Y-m-d') : self::scalar($value),
+                default => self::scalar($value),
             };
         }
 
@@ -174,9 +175,21 @@ final class UserFields
 
         return match ($field['type']) {
             'switch' => $value ? Translate::line('authman::authman.field_yes') : Translate::line('authman::authman.field_no'),
-            'select' => $labels[(string) $value] ?? (string) $value,
-            'multi-select' => implode(', ', array_map(static fn (mixed $item): string => $labels[(string) $item] ?? (string) $item, (array) ($value ?? []))),
-            'date' => $value instanceof DateTimeInterface ? $value->format('Y-m-d') : (string) $value,
+            'select' => $labels[self::scalar($value)] ?? self::scalar($value),
+            'multi-select' => implode(', ', array_map(static fn (mixed $item): string => $labels[self::scalar($item)] ?? self::scalar($item), (array) ($value ?? []))),
+            'date' => $value instanceof DateTimeInterface ? $value->format('Y-m-d') : self::scalar($value),
+            default => self::scalar($value),
+        };
+    }
+
+    /**
+     * A stored value as a string: a backed enum (a host casting a column to an enum) gives its value.
+     */
+    private static function scalar(mixed $value): string
+    {
+        return match (true) {
+            $value instanceof BackedEnum => (string) $value->value,
+            $value === null => '',
             default => (string) $value,
         };
     }
@@ -199,11 +212,11 @@ final class UserFields
             $options = [];
 
             foreach ((array) ($field['options'] ?? []) as $value => $label) {
-                $options[] = ['value' => (string) $value, 'label' => (string) $label];
+                $options[] = ['value' => (string) $value, 'label' => __((string) $label)];
             }
 
             $fields[(string) $key] = [
-                'label' => (string) ($field['label'] ?? Str::headline((string) $key)),
+                'label' => __((string) ($field['label'] ?? Str::headline((string) $key))),
                 'type' => $type,
                 'rules' => array_values((array) ($field['rules'] ?? ['nullable'])),
                 'options' => $options,

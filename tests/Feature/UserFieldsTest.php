@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use VmEngine\Authman\Support\UserFields;
+use VmEngine\Authman\Tests\Fixtures\Department;
 use VmEngine\Authman\Tests\Fixtures\NicknameSection;
 
 beforeEach(function (): void {
@@ -79,4 +80,28 @@ it('rolls the profile save back when a section fails', function (): void {
 
     expect($user->fresh()->name)->toBe('Ada')
         ->and($user->fresh()->phone)->toBeNull();
+});
+
+it('reads a field whose model attribute is a backed enum', function (): void {
+    $user = makeUser();
+    $user->mergeCasts(['department' => Department::class]);
+    $user->setAttribute('department', 'hr');
+
+    $fields = app(UserFields::class);
+
+    expect($user->getAttribute('department'))->toBe(Department::Hr)
+        ->and($fields->values('admin', $user)['department'])->toBe('hr')
+        ->and($fields->display($fields->fields('admin')['department'], $user->getAttribute('department')))->toBe('HR');
+});
+
+it('translates field labels and option labels', function (): void {
+    app('translator')->addLines(['*.Phone' => 'Telepon', '*.IT' => 'Teknologi', '*.Department' => 'Bagian'], 'id', '*');
+    app()->setLocale('id');
+
+    $fields = app(UserFields::class)->fields('admin');
+
+    expect($fields['phone']['label'])->toBe('Telepon')
+        ->and($fields['department']['label'])->toBe('Bagian')
+        ->and($fields['department']['options'][0])->toBe(['value' => 'it', 'label' => 'Teknologi'])
+        ->and(app(UserFields::class)->attributes('admin')['fields.phone'])->toBe('Telepon');
 });

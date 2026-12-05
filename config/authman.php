@@ -16,6 +16,16 @@ return [
         'app' => 'layouts::app',
     ],
 
+    /*
+    | Registration. 'role': slug of the role every new user gets (null: none); registering fails
+    | loudly if that role does not exist. 'fields_view': a host view that renders the
+    | user_fields declared for 'register' (null: authman's plain inputs).
+    */
+    'registration' => [
+        'role' => null,
+        'fields_view' => null,
+    ],
+
     /* Log in with email or username. Off: email only (the field is still named "login"). */
     'username' => [
         'enabled' => true,
@@ -171,8 +181,8 @@ return [
 
     /*
     | Extra user data, saved onto your user model (add the columns, and an array cast for
-    | multi-select, in your app). 'on': the admin user form ('admin', the default) and/or the
-    | profile page ('profile'). Types: text, textarea, email, number, select, multi-select,
+    | multi-select, in your app). 'on': the admin user form ('admin', the default), the
+    | profile page ('profile') and/or the register form ('register'). Types: text, textarea, email, number, select, multi-select,
     | date, switch. 'list' => true adds a column and filter on the admin user list.
     |
     | 'phone' => ['label' => 'Phone', 'type' => 'text', 'rules' => ['nullable', 'string', 'max:30'], 'on' => ['admin', 'profile']],

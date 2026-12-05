@@ -53,6 +53,7 @@ Passkey screens load `config('authman.passkeys.vite_entry')` (default `resources
 | `routes.*` | `web`, `settings/profile`, `settings/security` | Middleware and profile paths |
 | `routes.admin_prefix` / `admin_middleware` | `admin/auth` / `web`, `auth`, `verified` | Where the access admin lives |
 | `user_fields` / `user_sections` | none | Extra user data (see below) |
+| `registration.role` / `fields_view` | `null` / `null` | Role slug given to every new user (registering fails if it does not exist), and a host view for the register-only fields |
 | `invitations.expiry_hours` | 48 | How long an invitation link works |
 | `impersonation.blocked_routes` | credential and admin pages | Pages that refuse while signed in as someone else |
 | `audit.models` / `audit.except` | none / secrets and timestamps | Models recorded in the activity log, and columns never recorded |
@@ -132,7 +133,11 @@ Your user table and model are yours: add columns with your own migrations. To sh
 ],
 ```
 
-Types: `text`, `textarea`, `email`, `number`, `select`, `multi-select` (cast the column to `array`), `date`, `switch`. `on` picks the admin user form and/or the profile page (default: admin only). `list` adds a column and filter to the user list.
+Types: `text`, `textarea`, `email`, `number`, `select`, `multi-select` (cast the column to `array`), `date`, `switch`. `on` picks the admin user form, the profile page and/or the register form (default: admin only). `list` adds a column and filter to the user list.
+
+**Registration fields.** A field with `'register'` in `on` is validated with its `rules` and saved onto the new user when someone registers. The register page renders them as plain inputs (it is not a Livewire page, so the `wire:model` form of the admin and profile screens does not apply), with `old()` values kept after an error. To render them yourself, set `authman.registration.fields_view` to a view name: it replaces the plain inputs and must post the same field names. To give every new user a role, set `authman.registration.role` to its slug; the role must exist, and the user model must use the permission manager's `PermissionTrait`.
+
+**Labels** and select option labels go through `__()` when authman reads them, so a JSON translation of `'Phone'` is picked up even though config files cannot translate. A column cast to a backed enum works with `select` fields.
 
 For anything a column can't hold, add a section class:
 

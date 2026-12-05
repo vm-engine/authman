@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('activities')) {
+            return;
+        }
+
         Schema::create('activities', function (Blueprint $table): void {
             $table->id();
             // No foreign keys: an entry outlives the users it names (and would block a permanent delete).

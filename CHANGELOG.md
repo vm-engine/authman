@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Registration fields.** `user_fields` entries with `'register'` in `on` are validated and saved on the register screen (`<x-authman::register-fields />`, or the host view in `registration.fields_view`).
+- **`registration.role`.** A role slug assigned to every new registrant, inside the same transaction; registration fails with a clear error if the role does not exist.
+- User field and option labels pass through `__()`, so a host can translate them.
+
+### Fixed
+
+- `UserFields` reads backed-enum attributes (it cast them with `(string)` and crashed).
+- All migrations can run on a host that already has some of the tables, columns or indexes; `down()` of the users migration keeps `must_change_password`.
+
 ## 0.2.0 - 2026-12-04
 
 ### Added

@@ -10,16 +10,31 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('login_attempts', function (Blueprint $table): void {
-            $table->char('country_code', 2)->nullable()->index()->after('ip_address');
-        });
+        if (! Schema::hasColumn('login_attempts', 'country_code')) {
+            Schema::table('login_attempts', function (Blueprint $table): void {
+                $table->char('country_code', 2)->nullable()->after('ip_address');
+            });
+        }
+
+        if (! Schema::hasIndex('login_attempts', 'login_attempts_country_code_index')) {
+            Schema::table('login_attempts', function (Blueprint $table): void {
+                $table->index('country_code');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('login_attempts', function (Blueprint $table): void {
-            $table->dropIndex(['country_code']);
-            $table->dropColumn('country_code');
-        });
+        if (Schema::hasIndex('login_attempts', 'login_attempts_country_code_index')) {
+            Schema::table('login_attempts', function (Blueprint $table): void {
+                $table->dropIndex('login_attempts_country_code_index');
+            });
+        }
+
+        if (Schema::hasColumn('login_attempts', 'country_code')) {
+            Schema::table('login_attempts', function (Blueprint $table): void {
+                $table->dropColumn('country_code');
+            });
+        }
     }
 };
