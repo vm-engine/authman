@@ -1,10 +1,8 @@
 <section class="w-full max-w-6xl space-y-6 pb-24">
-    <div>
-        <flux:link :href="route('authman.admin.users.index')" wire:navigate class="text-sm">← {{ __('authman::authman.back') }}</flux:link>
-        <flux:heading size="xl" level="1" class="mt-2">
-            {{ $userId === null ? __('authman::authman.user_new') : __('authman::authman.user_edit') }}
-        </flux:heading>
-    </div>
+    <x-ui::page-header
+        :title="$userId === null ? __('authman::authman.user_new') : __('authman::authman.user_edit')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_users'), 'url' => route('authman.admin.users.index')], ['label' => ($userId === null ? __('authman::authman.user_new') : __('authman::authman.user_edit'))]]"
+    />
 
     <div class="grid gap-6 lg:grid-cols-3">
         <form wire:submit="save" class="space-y-6 lg:col-span-2">

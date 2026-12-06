@@ -48,7 +48,7 @@
                         <flux:table.cell>{{ $role->users_count }}</flux:table.cell>
                         <flux:table.cell class="text-end">
                             <div class="flex justify-end gap-1">
-                                <flux:button size="sm" variant="ghost" icon="pencil-square" :href="route('authman.admin.roles.edit', $role->slug)" :aria-label="__('authman::authman.role_edit')" wire:navigate />
+                                <flux:button size="sm" variant="ghost" icon="pencil-square" :href="route('authman.admin.roles.edit', $role->slug)" :aria-label="__('authman::authman.role_edit')" :tooltip="__('authman::authman.role_edit')" wire:navigate />
                                 @can('authman.roles.delete')
                                     @unless ($role->isSystem())
                                         <x-ui::confirm-button

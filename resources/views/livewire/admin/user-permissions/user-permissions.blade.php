@@ -1,9 +1,9 @@
 <section class="w-full max-w-5xl space-y-6 pb-24">
-    <div>
-        <flux:link :href="route('authman.admin.users.index')" wire:navigate class="text-sm">← {{ __('authman::authman.back') }}</flux:link>
-        <flux:heading size="xl" level="1" class="mt-2">{{ __('authman::authman.user_permissions_title', ['name' => $userName]) }}</flux:heading>
-        <flux:subheading>{{ __('authman::authman.user_permissions_description') }}</flux:subheading>
-    </div>
+    <x-ui::page-header
+        :title="__('authman::authman.user_permissions_title', ['name' => $userName])"
+        :description="__('authman::authman.user_permissions_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_users'), 'url' => route('authman.admin.users.index')], ['label' => __('authman::authman.user_permissions')]]"
+    />
 
     <form wire:submit="save" class="space-y-6">
         <flux:text>{{ __('authman::authman.matrix_legend') }}</flux:text>
@@ -36,7 +36,7 @@
                         />
                         <flux:error name="overrides.{{ $index }}.expires_at" />
                     </div>
-                    <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="remove({{ $index }})" :aria-label="__('authman::authman.override_remove')" />
+                    <flux:button size="sm" variant="ghost" icon="x-mark" wire:click="remove({{ $index }})" :aria-label="__('authman::authman.override_remove')" :tooltip="__('authman::authman.override_remove')" />
                 </div>
             @empty
                 <flux:text>{{ __('authman::authman.overrides_empty') }}</flux:text>

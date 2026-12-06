@@ -24,7 +24,7 @@
                             <flux:table.cell>{{ $ip->blocked_until->format('Y-m-d H:i') }}</flux:table.cell>
                             <flux:table.cell class="text-end">
                                 @can('authman.security.update')
-                                    <x-ui::confirm-button method="unblockIp" :token="$ip->delete_token" icon="lock-open" color="blue" labelled
+                                    <x-ui::confirm-button method="unblockIp" :token="$ip->delete_token" icon="lock-open" color="blue"
                                         :label="__('authman::authman.unblock')" :title="__('authman::authman.unblock_title')"
                                         :message="__('authman::authman.unblock_message', ['ip' => $ip->ip_address])" />
                                 @endcan
@@ -59,7 +59,7 @@
                             <flux:table.cell>{{ $locked->blocked_until?->format('Y-m-d H:i') }}</flux:table.cell>
                             <flux:table.cell class="text-end">
                                 @can('authman.security.update')
-                                    <x-ui::confirm-button method="unlockUser" :token="$locked->delete_token" icon="lock-open" color="blue" labelled
+                                    <x-ui::confirm-button method="unlockUser" :token="$locked->delete_token" icon="lock-open" color="blue"
                                         :label="__('authman::authman.unlock')" :title="__('authman::authman.unlock_title')"
                                         :message="__('authman::authman.unlock_message', ['name' => $locked->name])" />
                                 @endcan

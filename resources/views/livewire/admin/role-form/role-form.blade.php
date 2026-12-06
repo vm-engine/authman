@@ -1,10 +1,8 @@
 <section class="w-full max-w-5xl space-y-6 pb-24">
-    <div>
-        <flux:link :href="route('authman.admin.roles.index')" wire:navigate class="text-sm">← {{ __('authman::authman.back') }}</flux:link>
-        <flux:heading size="xl" level="1" class="mt-2">
-            {{ $roleSlug === null ? __('authman::authman.role_new') : __('authman::authman.role_edit') }}
-        </flux:heading>
-    </div>
+    <x-ui::page-header
+        :title="$roleSlug === null ? __('authman::authman.role_new') : __('authman::authman.role_edit')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_roles'), 'url' => route('authman.admin.roles.index')], ['label' => ($roleSlug === null ? __('authman::authman.role_new') : __('authman::authman.role_edit'))]]"
+    />
 
     @if ($system)
         <flux:callout icon="shield-check" variant="secondary">

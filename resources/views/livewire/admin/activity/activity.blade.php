@@ -65,7 +65,7 @@
                             @endif
                         </flux:table.cell>
                         <flux:table.cell class="text-end">
-                            <flux:button size="sm" variant="ghost" icon="eye" wire:click="showDetails({{ $activity->id }})" :aria-label="__('authman::authman.activity_view')" />
+                            <flux:button size="sm" variant="ghost" icon="eye" wire:click="showDetails({{ $activity->id }})" :aria-label="__('authman::authman.activity_view')" :tooltip="__('authman::authman.activity_view')" />
                         </flux:table.cell>
                     </flux:table.row>
                 @endforeach

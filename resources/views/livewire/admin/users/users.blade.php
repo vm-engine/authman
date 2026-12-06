@@ -138,10 +138,10 @@
                                     @endif
                                 @else
                                     @if ($this->can['update'])
-                                        <flux:button size="sm" variant="ghost" icon="pencil-square" :href="route('authman.admin.users.edit', $user->getKey())" :aria-label="__('authman::authman.user_edit')" wire:navigate />
+                                        <flux:button size="sm" variant="ghost" icon="pencil-square" :href="route('authman.admin.users.edit', $user->getKey())" :aria-label="__('authman::authman.user_edit')" :tooltip="__('authman::authman.user_edit')" wire:navigate />
                                     @endif
                                     @if ($this->can['permissions'])
-                                        <flux:button size="sm" variant="ghost" icon="key" :href="route('authman.admin.users.permissions', $user->getKey())" :aria-label="__('authman::authman.user_permissions')" wire:navigate />
+                                        <flux:button size="sm" variant="ghost" icon="key" :href="route('authman.admin.users.permissions', $user->getKey())" :aria-label="__('authman::authman.user_permissions')" :tooltip="__('authman::authman.user_permissions')" wire:navigate />
                                     @endif
                                     @if ($this->can['impersonate'])
                                         @if (! $user->roles->contains('slug', $this->superAdminSlug) && (string) $user->getKey() !== (string) auth()->id())
