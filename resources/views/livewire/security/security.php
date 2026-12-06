@@ -85,7 +85,8 @@ new class extends Component
         try {
             $validated = $this->validate([
                 'current_password' => ['required', 'string', 'current_password'],
-                'password' => ['required', 'string', Password::default(), 'confirmed'],
+                'password' => ['required', 'string', Password::default()],
+                'password_confirmation' => ['required', 'same:password'],
             ]);
         } catch (ValidationException $exception) {
             $this->reset('current_password', 'password', 'password_confirmation');

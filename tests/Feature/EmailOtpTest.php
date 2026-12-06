@@ -130,3 +130,11 @@ it('tells the user to wait when resending inside the cooldown', function (): voi
 
     Livewire::test('authman::otp-challenge')->call('resend')->assertHasErrors('code');
 });
+
+it('shows the address the code went to, with its name hidden', function (): void {
+    $user = makeUser(['email' => 'ada@example.test', 'email_otp_enabled' => true]);
+
+    postLogin('ada@example.test')->assertRedirect(route('authman.otp'));
+
+    $this->get(route('authman.otp'))->assertOk()->assertSee('a***@example.test')->assertDontSee('ada@example.test');
+});

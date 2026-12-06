@@ -19,6 +19,7 @@ use VmEngine\Authman\Enums\AccountStatus;
 use VmEngine\Authman\Events\UserCreated;
 use VmEngine\Authman\Events\UserRolesChanged;
 use VmEngine\Authman\Events\UserUpdated;
+use VmEngine\Authman\Livewire\Concerns\WithErrorSummary;
 use VmEngine\Authman\Livewire\Concerns\WithUserFields;
 use VmEngine\Authman\Models\Activity;
 use VmEngine\Authman\Models\LoginAttempt;
@@ -36,6 +37,7 @@ use VmEngine\Authman\Support\Users;
  */
 new class extends Component
 {
+    use WithErrorSummary;
     use WithUserFields;
 
     /** The edited user's key; null when creating. */
@@ -67,6 +69,8 @@ new class extends Component
     public string $passwordMode = 'invite';
 
     public string $password = '';
+
+    public string $password_confirmation = '';
 
     public bool $mustChangePassword = true;
 
@@ -164,7 +168,7 @@ new class extends Component
         $userFields = app(UserFields::class);
         $settingPassword = $target === null && $this->passwordMode === 'password';
 
-        $this->validate([
+        $valid = $this->validateOrFocus([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique($model, 'email')->ignore($target?->getKey())],
             'username' => config('authman.username.enabled')
@@ -177,10 +181,14 @@ new class extends Component
             'roles' => ['array'],
             'roles.*' => ['string', Rule::exists('roles', 'slug')],
             'passwordMode' => $target === null ? ['required', Rule::in(['invite', 'password'])] : [],
-            'password' => $settingPassword ? ['required', 'string', Password::default()] : ['nullable', 'string', Password::default()],
+            'password' => $settingPassword ? ['required', 'string', Password::default(), 'confirmed'] : ['nullable', 'string', Password::default(), 'confirmed'],
             'mustChangePassword' => ['boolean'],
             ...$userFields->rules('admin', $target),
         ], [], $userFields->attributes('admin'));
+
+        if (! $valid) {
+            return;
+        }
 
         $current = $target === null ? [] : Users::roleSlugs($target);
         $tracked = ['name', 'email', 'username', 'status', 'email_verified_at', 'email_otp_enabled', 'password_expiry_days', 'must_change_password', ...array_keys($userFields->fields('admin'))];
@@ -275,7 +283,7 @@ new class extends Component
 
             return;
         }
-        $this->reset('password');
+        $this->reset('password', 'password_confirmation');
         $this->mustChangePassword = false;
         unset($this->editedUser, $this->recentLogins, $this->recentActivity, $this->hasAccountActions);
         Flux::toast(variant: 'success', text: __('authman::authman.user_saved'));

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace VmEngine\Authman\Support;
 
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
 /**
@@ -37,7 +38,7 @@ final class PermissionCatalog
                     'group' => (string) $group,
                     'resource' => $resource,
                     'action' => $action,
-                    'label' => is_int($key) ? Str::headline($action).' · '.self::resourceLabel($resource) : (string) $value,
+                    'label' => is_int($key) ? self::actionLabel($action).' · '.self::resourceLabel($resource) : (string) $value,
                 ];
             }
         }
@@ -54,7 +55,7 @@ final class PermissionCatalog
 
         foreach ($this->entries() as $entry) {
             $slug = Str::slug($entry['group']);
-            $groups[$slug] ??= ['name' => $entry['group'], 'slug' => $slug, 'actions' => [], 'resources' => []];
+            $groups[$slug] ??= ['name' => self::translated('authman::authman.group_'.Str::slug($entry['group'], '_'), $entry['group']), 'slug' => $slug, 'actions' => [], 'resources' => []];
             $groups[$slug]['resources'][$entry['resource']] ??= ['key' => $entry['resource'], 'label' => self::resourceLabel($entry['resource']), 'abilities' => []];
             $groups[$slug]['resources'][$entry['resource']]['abilities'][$entry['action']] = $entry['ability'];
             $groups[$slug]['actions'][$entry['action']] = true;
@@ -102,7 +103,23 @@ final class PermissionCatalog
         $segments = explode('.', $resource);
         array_shift($segments); // The package prefix: authman., webms., fm.
 
-        return $segments === [] ? Translate::line('authman::authman.matrix_general') : Str::headline(implode(' ', $segments));
+        if ($segments === []) {
+            return Translate::line('authman::authman.matrix_general');
+        }
+
+        return self::translated('authman::authman.resource_'.Str::snake(implode('_', $segments)), Str::headline(implode(' ', $segments)));
+    }
+
+    /** The column header of an action: a line in authman.php (action_read, ...), else the headline. */
+    public static function actionLabel(string $action): string
+    {
+        return self::translated('authman::authman.action_'.$action, Str::headline($action));
+    }
+
+    /** The line when the language file has it; otherwise the fallback, which the host may translate as a JSON key. */
+    private static function translated(string $key, string $fallback): string
+    {
+        return Lang::has($key) ? Translate::line($key) : Translate::line($fallback);
     }
 
     /**

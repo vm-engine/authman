@@ -41,7 +41,8 @@ new class extends Component
         $user = $this->user();
 
         $this->validate([
-            'password' => ['required', 'string', Password::default(), 'confirmed', function (string $attribute, mixed $value, Closure $fail) use ($user): void {
+            'password_confirmation' => ['required', 'same:password'],
+            'password' => ['required', 'string', Password::default(), function (string $attribute, mixed $value, Closure $fail) use ($user): void {
                 if (is_string($value) && Hash::check($value, $user->getAuthPassword())) {
                     $fail(__('authman::authman.password_reused'));
                 }

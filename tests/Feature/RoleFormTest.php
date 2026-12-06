@@ -122,3 +122,13 @@ it('serves the edit page by slug', function (): void {
 
     $this->get(route('authman.admin.roles.edit', 'clerk'))->assertOk()->assertSee('Clerk')->assertSee(__('authman::authman.matrix_all'));
 });
+
+it('shows the matrix in the app language with a select-all box per row and group', function (): void {
+    app()->setLocale('id');
+    $clerk = Role::query()->create(['name' => 'Clerk', 'slug' => 'clerk']);
+
+    Livewire::test('authman::admin.role-form', ['role' => $clerk])
+        ->assertSee('Semua')
+        ->assertSeeHtml("toggleRow('shop')")
+        ->assertSeeHtml("toggleGroup('shop')");
+});

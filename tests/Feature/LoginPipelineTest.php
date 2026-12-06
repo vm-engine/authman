@@ -131,3 +131,19 @@ it('blocks an IP after twenty failures spread over different logins', function (
 
     expect(BlockedIp::query()->where('ip_address', '127.0.0.1')->exists())->toBeTrue();
 });
+
+it('warns on the last tries before a lock, the same for a known and an unknown login', function (): void {
+    makeUser();
+
+    foreach (['ada@example.test', 'nobody@example.test'] as $login) {
+        foreach ([1, 2] as $try) {
+            postLogin($login, 'wrong');
+            expect(loginError())->toBe(__('auth.failed'));
+        }
+
+        foreach ([2, 1] as $left) {
+            postLogin($login, 'wrong');
+            expect(loginError())->toBe(__('auth.failed').' '.trans_choice('authman::authman.attempts_left', $left, ['count' => $left]));
+        }
+    }
+});

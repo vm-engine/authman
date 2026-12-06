@@ -14,6 +14,7 @@
             type="password"
             required
             autocomplete="new-password"
+            description:trailing="{{ \VmEngine\Authman\Support\PasswordHint::text() }}"
             viewable
         />
         <flux:input
@@ -42,10 +43,9 @@
         class="text-center"
     >
         @csrf
-        <flux:button
-            variant="ghost"
-            size="sm"
+        <button
             type="submit"
-        >{{ __('Log out') }}</flux:button>
+            class="text-sm font-medium text-zinc-800 underline underline-offset-4 hover:no-underline dark:text-white"
+        >{{ __('Log out') }}</button>
     </form>
 </div>

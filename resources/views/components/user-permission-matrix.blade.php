@@ -1,4 +1,5 @@
 @props(['groups', 'fromRoles' => [], 'effects' => []])
+@use('VmEngine\Authman\Support\PermissionCatalog')
 
 <div class="space-y-6">
     @foreach ($groups as $group)
@@ -11,7 +12,7 @@
                             <tr class="text-zinc-500 dark:text-zinc-400">
                                 <th class="py-2 pe-3 text-start font-medium"></th>
                                 @foreach ($group['actions'] as $action)
-                                    <th class="px-3 py-2 text-center font-medium">{{ Str::headline($action) }}</th>
+                                    <th class="px-3 py-2 text-center font-medium">{{ PermissionCatalog::actionLabel($action) }}</th>
                                 @endforeach
                             </tr>
                         </thead>
@@ -26,22 +27,22 @@
                                                     @case('allow')
                                                         <flux:button size="xs" variant="ghost" icon="check-circle" class="text-green-600! dark:text-green-400!"
                                                             wire:click="cycle(@js($resource['abilities'][$action]))"
-                                                            :tooltip="$resource['label'].' '.Str::headline($action).': '.__('authman::authman.cell_allowed')" />
+                                                            :tooltip="$resource['label'].' '.PermissionCatalog::actionLabel($action).': '.__('authman::authman.cell_allowed')" />
                                                         @break
                                                     @case('deny')
                                                         <flux:button size="xs" variant="ghost" icon="x-circle" class="text-red-600! dark:text-red-400!"
                                                             wire:click="cycle(@js($resource['abilities'][$action]))"
-                                                            :tooltip="$resource['label'].' '.Str::headline($action).': '.__('authman::authman.cell_denied')" />
+                                                            :tooltip="$resource['label'].' '.PermissionCatalog::actionLabel($action).': '.__('authman::authman.cell_denied')" />
                                                         @break
                                                     @default
                                                         @if (in_array($resource['abilities'][$action], $fromRoles, true))
                                                             <flux:button size="xs" variant="ghost" icon="check" class="text-zinc-400! dark:text-zinc-500!"
                                                                 wire:click="cycle(@js($resource['abilities'][$action]))"
-                                                                :tooltip="$resource['label'].' '.Str::headline($action).': '.__('authman::authman.cell_from_roles')" />
+                                                                :tooltip="$resource['label'].' '.PermissionCatalog::actionLabel($action).': '.__('authman::authman.cell_from_roles')" />
                                                         @else
                                                             <flux:button size="xs" variant="ghost" icon="minus" class="text-zinc-300! dark:text-zinc-600!"
                                                                 wire:click="cycle(@js($resource['abilities'][$action]))"
-                                                                :tooltip="$resource['label'].' '.Str::headline($action).': '.__('authman::authman.cell_not_granted')" />
+                                                                :tooltip="$resource['label'].' '.PermissionCatalog::actionLabel($action).': '.__('authman::authman.cell_not_granted')" />
                                                         @endif
                                                 @endswitch
                                             @endisset

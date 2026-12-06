@@ -1,4 +1,4 @@
-<section class="w-full max-w-5xl space-y-6 pb-24">
+<section class="mx-auto w-full max-w-5xl space-y-6">
     <x-ui::page-header
         :title="$roleSlug === null ? __('authman::authman.role_new') : __('authman::authman.role_edit')"
         :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_roles'), 'url' => route('authman.admin.roles.index')], ['label' => ($roleSlug === null ? __('authman::authman.role_new') : __('authman::authman.role_edit'))]]"
@@ -11,10 +11,14 @@
     @endif
 
     <flux:card>
-    <form wire:submit="save" class="space-y-6">
-        <div class="grid gap-6 md:grid-cols-2">
+    <form wire:submit="save" class="space-y-6" novalidate
+        x-data
+        x-on:authman-invalid.window="$nextTick(() => $root.querySelector('[data-invalid]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))">
+        <x-authman::error-summary />
+
+        <div class="grid items-start gap-6 md:grid-cols-2">
             <flux:input wire:model.live.debounce.400ms="name" :label="__('authman::authman.role_name')" required :disabled="$system" />
-            <flux:input wire:model="slug" :label="__('authman::authman.role_slug')" :description="__('authman::authman.role_slug_hint')" required :disabled="$roleSlug !== null" class="font-mono" />
+            <flux:input wire:model="slug" :label="__('authman::authman.role_slug')" :description:trailing="__('authman::authman.role_slug_hint')" required :disabled="$roleSlug !== null" class="font-mono" />
             <flux:textarea wire:model="description" :label="__('authman::authman.role_description')" rows="2" class="md:col-span-2" :disabled="$system" />
 
             @unless ($system)
@@ -35,6 +39,7 @@
 
             <x-authman::permission-matrix
                 :groups="$this->groups"
+                :selected="$permissions"
                 :inherited="$this->inheritedAbilities"
                 :parent-name="collect($this->parentOptions)->firstWhere('value', $parent)['label'] ?? ''"
             />

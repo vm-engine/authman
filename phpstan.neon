@@ -17,3 +17,5 @@ parameters:
                 - src/Concerns/HasAuthman.php
                 - src/Livewire/Concerns/WithOtpProtection.php
                 - src/Livewire/Concerns/WithUserFields.php
+                - src/Livewire/Concerns/WithErrorSummary.php
+                - src/Livewire/Concerns/HasActiveFilters.php

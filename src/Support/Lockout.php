@@ -63,6 +63,18 @@ final class Lockout
     }
 
     /**
+     * Failed tries left before the lock, once at most two are left; null before that. Known and
+     * unknown logins count alike, so the warning reveals nothing about the account.
+     */
+    public function warningAttemptsLeft(?AuthmanUser $user, string $login): ?int
+    {
+        $used = (int) $this->limiter->attempts($user === null ? $this->loginKey($login) : $this->userKey($user));
+        $left = $this->maxAttempts() - $used;
+
+        return $used > 0 && $left > 0 && $left <= 2 ? $left : null;
+    }
+
+    /**
      * Forget the failures and any lock, after a successful login or an unlock.
      */
     public function clearLogin(AuthmanUser $user, string $login = ''): void

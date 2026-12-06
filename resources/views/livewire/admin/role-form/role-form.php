@@ -11,6 +11,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use VmEngine\Authman\Events\RoleCreated;
 use VmEngine\Authman\Events\RoleUpdated;
+use VmEngine\Authman\Livewire\Concerns\WithErrorSummary;
 use VmEngine\Authman\Models\Role;
 use VmEngine\Authman\Support\PermissionCatalog;
 use VmEngine\Authman\Support\RolePermissions;
@@ -20,6 +21,8 @@ use VmEngine\Authman\Support\RolePermissions;
  */
 new class extends Component
 {
+    use WithErrorSummary;
+
     /** Slug of the role being edited; null when creating. */
     #[Locked]
     public ?string $roleSlug = null;
@@ -148,7 +151,7 @@ new class extends Component
         $this->authorize($role === null ? 'authman.roles.create' : 'authman.roles.update');
         abort_if($role?->isSystem() ?? false, 403);
 
-        $this->validate([
+        $valid = $this->validateOrFocus([
             'name' => ['required', 'string', 'max:100'],
             'slug' => $role === null ? ['required', 'string', 'max:100', 'alpha_dash', Rule::unique('roles', 'slug')] : [],
             'description' => ['nullable', 'string', 'max:500'],
@@ -157,6 +160,10 @@ new class extends Component
             'permissions' => ['array'],
             'permissions.*' => ['string'],
         ]);
+
+        if (! $valid) {
+            return;
+        }
 
         $before = $role === null ? null : $this->snapshot($role);
 

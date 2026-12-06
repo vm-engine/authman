@@ -8,9 +8,10 @@
             :status="session('status')"
         />
 
+        <flux:card>
         <form
             wire:submit="save"
-            class="w-full space-y-6"
+            class="w-full space-y-5"
         >
             <flux:input
                 wire:model="name"
@@ -25,7 +26,7 @@
                 <flux:input
                     wire:model="username"
                     :label="__('authman::authman.username_label')"
-                    :description="__('authman::authman.username_hint')"
+                    description:trailing="{{ __('authman::authman.username_hint') }}"
                     type="text"
                     autocomplete="username"
                 />
@@ -60,8 +61,9 @@
             <flux:button
                 variant="primary"
                 type="submit"
-            >{{ __('Save') }}</flux:button>
+            >{{ __('authman::authman.profile_save') }}</flux:button>
         </form>
+        </flux:card>
 
         <section class="mt-10 space-y-4">
             <flux:heading>{{ __('authman::authman.avatar_title') }}</flux:heading>
@@ -85,6 +87,7 @@
                 <flux:button
                     variant="primary"
                     wire:click="saveAvatar"
+                    :disabled="! $avatar"
                 >{{ __('authman::authman.avatar_save') }}</flux:button>
                 @if ($avatarUrl)
                     <flux:button

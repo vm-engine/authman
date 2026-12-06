@@ -5,6 +5,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Fortify;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Enums\LoginChannel;
@@ -21,6 +22,16 @@ use VmEngine\Authman\Support\Lockout;
 new class extends Component
 {
     public string $code = '';
+
+    /** The address the code went to, with its name hidden: d***@example.com. */
+    #[Computed]
+    public function maskedEmail(): string
+    {
+        $email = (string) $this->challengedUser()?->getAttribute('email');
+        [$name, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return $name === '' ? '' : mb_substr($name, 0, 1).'***@'.$domain;
+    }
 
     public function mount(): void
     {
@@ -72,6 +83,7 @@ new class extends Component
 
         if (app(EmailOtp::class)->send($user)) {
             Flux::toast(variant: 'success', text: __('authman::authman.otp_sent'));
+            $this->dispatch('authman-otp-sent');
 
             return;
         }

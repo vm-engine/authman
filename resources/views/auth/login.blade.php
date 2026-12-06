@@ -39,27 +39,28 @@
                 autocomplete="username"
             />
 
-            <div class="relative">
+            <flux:field>
+                <flux:label>
+                    {{ __('Password') }}
+                    @if (Route::has('password.request'))
+                        <x-slot name="trailing">
+                            <flux:link
+                                class="text-sm"
+                                :href="route('password.request')"
+                                wire:navigate
+                            >{{ __('Forgot your password?') }}</flux:link>
+                        </x-slot>
+                    @endif
+                </flux:label>
                 <flux:input
                     name="password"
-                    :label="__('Password')"
                     type="password"
                     required
                     autocomplete="current-password"
-                    :placeholder="__('Password')"
                     viewable
                 />
-
-                @if (Route::has('password.request'))
-                    <flux:link
-                        class="absolute top-0 text-sm end-0"
-                        :href="route('password.request')"
-                        wire:navigate
-                    >
-                        {{ __('Forgot your password?') }}
-                    </flux:link>
-                @endif
-            </div>
+                <flux:error name="password" />
+            </flux:field>
 
             <flux:checkbox
                 name="remember"

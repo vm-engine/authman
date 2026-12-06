@@ -30,6 +30,14 @@ final class UserFields
     }
 
     /**
+     * @param  array{rules: list<mixed>}  $field
+     */
+    public function isRequired(array $field): bool
+    {
+        return in_array('required', $field['rules'], true);
+    }
+
+    /**
      * Fields shown as columns and filters on the user list, whatever their screens.
      *
      * @return array<string, array{label: string, type: string, rules: list<mixed>, options: list<array{value: string, label: string}>, on: list<string>, list: bool}>

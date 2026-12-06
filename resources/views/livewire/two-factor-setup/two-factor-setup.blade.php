@@ -35,15 +35,22 @@
                         class="flex flex-col items-center space-y-3 justify-center"
                         x-data
                         x-init="$nextTick(() => $el.querySelector('input')?.focus())"
+                        x-on:authman-focus-otp.window="$nextTick(() => $el.querySelector('input')?.focus())"
                     >
-                        <flux:otp
-                            name="code"
-                            wire:model="code"
-                            length="6"
-                            label="OTP Code"
-                            label:sr-only
-                            class="mx-auto"
-                        />
+                        <div class="flex justify-center [&_[data-flux-error]]:hidden">
+                            <flux:otp
+                                name="code"
+                                wire:model="code"
+                                length="6"
+                                :label="__('authman::authman.otp_label')"
+                                label:sr-only
+                            >
+                                @for ($i = 0; $i < 6; $i++)
+                                    <flux:otp.input class="w-11!" class:input="px-0! py-3 text-center border-zinc-400 dark:border-zinc-500" />
+                                @endfor
+                            </flux:otp>
+                        </div>
+                        <flux:error name="code" class="text-center" />
                     </div>
 
                     <div class="flex items-center space-x-3">
@@ -78,10 +85,8 @@
                             </div>
                         @else
                             <div x-data class="flex items-center justify-center h-full p-4">
-                                <div
-                                    class="bg-white p-3 rounded"
-                                    :style="($flux.appearance === 'dark' || ($flux.appearance === 'system' && $flux.dark)) ? 'filter: invert(1) brightness(1.5)' : ''"
-                                >
+                                {{-- Always dark on white: some authenticator apps cannot read an inverted code. --}}
+                                <div class="bg-white p-3 rounded">
                                     {!! $qrCodeSvg !!}
                                 </div>
                             </div>
@@ -132,11 +137,13 @@
                                 <input
                                     type="text"
                                     readonly
-                                    value="{{ $manualSetupKey }}"
+                                    value="{{ trim(chunk_split($manualSetupKey, 4, ' ')) }}"
                                     class="w-full p-3 bg-transparent outline-none text-stone-900 dark:text-stone-100"
                                 />
 
                                 <button
+                                    type="button"
+                                    aria-label="{{ __('authman::authman.copy') }}"
                                     @click="copy()"
                                     class="px-3 transition-colors border-l cursor-pointer border-stone-200 dark:border-stone-600"
                                 >

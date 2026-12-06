@@ -34,7 +34,6 @@
                 type="password"
                 required
                 autocomplete="current-password"
-                :placeholder="__('Password')"
                 viewable
             />
 
@@ -47,5 +46,9 @@
                 {{ __('Confirm') }}
             </flux:button>
         </form>
+
+        <div class="text-center">
+            <flux:button variant="ghost" size="sm" :href="url(config('fortify.home', '/'))">{{ __('authman::authman.cancel') }}</flux:button>
+        </div>
     </div>
 </x-dynamic-component>

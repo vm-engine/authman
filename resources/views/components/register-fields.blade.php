@@ -1,5 +1,7 @@
 {{-- The user_fields declared for 'register', as plain inputs (the register form is not Livewire). --}}
-@foreach (app(\VmEngine\Authman\Support\UserFields::class)->fields('register') as $key => $field)
+@php $userFields = app(\VmEngine\Authman\Support\UserFields::class); @endphp
+@foreach ($userFields->fields('register') as $key => $field)
+    <div @if ($userFields->isRequired($field)) data-authman-required @endif>
     @switch($field['type'])
         @case('textarea')
             <flux:textarea name="{{ $key }}" :label="$field['label']" rows="2">{{ old($key) }}</flux:textarea>
@@ -25,4 +27,5 @@
         @default
             <flux:input name="{{ $key }}" :label="$field['label']" :type="$field['type']" :value="old($key)" />
     @endswitch
+    </div>
 @endforeach

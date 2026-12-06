@@ -46,7 +46,10 @@ new class extends Component
             return;
         }
 
-        $this->validate(['password' => ['required', 'string', Password::default(), 'confirmed']]);
+        $this->validate([
+            'password' => ['required', 'string', Password::default()],
+            'password_confirmation' => ['required', 'same:password'],
+        ]);
 
         $user = app(Invitations::class)->accept($invitation, $this->password);
 

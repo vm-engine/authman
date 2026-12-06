@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Livewire\Attributes\Computed;
@@ -88,7 +89,16 @@ new class extends Component
     {
         $this->validate();
 
-        $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+        try {
+            $confirmTwoFactorAuthentication(auth()->user(), $this->code);
+        } catch (ValidationException $exception) {
+            // Clear the digits and send the focus back to the first box.
+            $this->reset('code');
+            $this->setErrorBag($exception->errors());
+            $this->dispatch('authman-focus-otp');
+
+            return;
+        }
 
         $this->setupComplete = true;
 

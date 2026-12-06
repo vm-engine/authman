@@ -3,6 +3,7 @@
         :heading="__('Update password')"
         :subheading="__('Ensure your account is using a long, random password to stay secure')"
     >
+        <flux:card class="space-y-6">
         <form
             wire:submit="updatePassword"
             class="space-y-6"
@@ -21,6 +22,7 @@
                 type="password"
                 required
                 autocomplete="new-password"
+                description:trailing="{{ \VmEngine\Authman\Support\PasswordHint::text() }}"
                 viewable
             />
             <flux:input
@@ -31,14 +33,16 @@
                 autocomplete="new-password"
                 viewable
             />
+            <x-ui::password-generator :model="['password', 'password_confirmation']" :length="16" />
             <flux:button
                 variant="primary"
                 type="submit"
             >{{ __('Save') }}</flux:button>
         </form>
+        </flux:card>
 
         @if ($canManageTwoFactor)
-            <section class="mt-12">
+            <flux:card class="mt-6">
                 <flux:heading>{{ __('Two-factor authentication') }}</flux:heading>
                 <flux:subheading>{{ __('Manage your two-factor authentication settings') }}</flux:subheading>
 
@@ -47,9 +51,7 @@
                     wire:cloak
                 >
                     @if ($twoFactorEnabled)
-                        <flux:text>
-                            {{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}
-                        </flux:text>
+                        <flux:text>{{ __('authman::authman.two_factor_intro') }}</flux:text>
                         <x-ui::confirm-button
                             method="disableTwoFactor"
                             icon="shield-exclamation"
@@ -60,9 +62,7 @@
                         />
                         <livewire:authman::recovery-codes :$requiresConfirmation />
                     @else
-                        <flux:text variant="subtle">
-                            {{ __('When you enable two-factor authentication, you will be prompted for a secure pin during login. This pin can be retrieved from a TOTP-supported application on your phone.') }}
-                        </flux:text>
+                        <flux:text variant="subtle">{{ __('authman::authman.two_factor_intro') }}</flux:text>
                         <flux:modal.trigger name="two-factor-setup-modal">
                             <flux:button
                                 variant="primary"
@@ -72,30 +72,34 @@
                         <livewire:authman::two-factor-setup :requires-confirmation="$requiresConfirmation" />
                     @endif
                 </div>
-            </section>
+            </flux:card>
         @endif
 
         @if ($emailOtpAvailable)
-            <section class="mt-12 space-y-3">
+            <flux:card class="mt-6 space-y-3">
                 <flux:heading>{{ __('authman::authman.email_otp_title') }}</flux:heading>
                 <flux:subheading>{{ __('authman::authman.email_otp_description') }}</flux:subheading>
 
-                <flux:switch
-                    wire:model.live="emailOtpEnabled"
-                    :label="__('authman::authman.email_otp_label')"
-                    :disabled="$emailOtpRequired"
-                />
-
                 @if ($emailOtpRequired)
+                    <div class="flex items-center gap-2">
+                        <flux:badge color="green" size="sm">{{ __('authman::authman.required_badge') }}</flux:badge>
+                        <flux:text>{{ __('authman::authman.email_otp_label') }}</flux:text>
+                    </div>
                     <flux:text variant="subtle">{{ __('authman::authman.email_otp_required') }}</flux:text>
-                @elseif ($twoFactorEnabled)
-                    <flux:text variant="subtle">{{ __('authman::authman.email_otp_app_wins') }}</flux:text>
+                @else
+                    <flux:switch
+                        wire:model.live="emailOtpEnabled"
+                        :label="__('authman::authman.email_otp_label')"
+                    />
+                    @if ($twoFactorEnabled)
+                        <flux:text variant="subtle">{{ __('authman::authman.email_otp_app_wins') }}</flux:text>
+                    @endif
                 @endif
-            </section>
+            </flux:card>
         @endif
 
         @if ($canManagePasskeys)
-            <section class="mt-12">
+            <flux:card class="mt-6">
                 <flux:heading>{{ __('Passkeys') }}</flux:heading>
                 <flux:subheading>{{ __('Manage your passkeys for passwordless sign-in') }}</flux:subheading>
 
@@ -150,7 +154,7 @@
 
                     <x-authman::passkey-registration />
                 </div>
-            </section>
+            </flux:card>
         @endif
     </x-authman::settings-layout>
 </section>

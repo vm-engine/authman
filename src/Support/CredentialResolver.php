@@ -64,7 +64,11 @@ final class CredentialResolver
             $this->lockout->recordFailedLogin($user, $login);
             $this->lockout->recordIpFailure((string) $request->ip());
 
-            throw ValidationException::withMessages([$field => __('auth.failed')]);
+            $left = $this->lockout->warningAttemptsLeft($user, $login);
+
+            throw ValidationException::withMessages([$field => $left === null
+                ? __('auth.failed')
+                : __('auth.failed').' '.trans_choice('authman::authman.attempts_left', $left, ['count' => $left])]);
         }
 
         if (! $user->isActive()) {

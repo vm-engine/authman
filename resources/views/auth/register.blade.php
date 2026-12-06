@@ -20,6 +20,7 @@
             class="flex flex-col gap-6"
         >
             @csrf
+            <flux:separator :text="__('authman::authman.register_section_account')" />
             <!-- Name -->
             <flux:input
                 name="name"
@@ -39,7 +40,7 @@
                     :value="old('username')"
                     type="text"
                     autocomplete="username"
-                    :description="__('authman::authman.username_hint')"
+                    description:trailing="{{ __('authman::authman.username_hint') }}"
                 />
             @endif
 
@@ -51,14 +52,17 @@
                 type="email"
                 required
                 autocomplete="email"
-                placeholder="email@example.com"
             />
+
+            <flux:separator :text="__('authman::authman.register_section_personal')" />
 
             @if ($fieldsView = config('authman.registration.fields_view'))
                 @include($fieldsView)
             @else
                 <x-authman::register-fields />
             @endif
+
+            <flux:separator :text="__('authman::authman.register_section_password')" />
 
             <!-- Password -->
             <flux:input
@@ -67,7 +71,7 @@
                 type="password"
                 required
                 autocomplete="new-password"
-                :placeholder="__('Password')"
+                description:trailing="{{ \VmEngine\Authman\Support\PasswordHint::text() }}"
                 passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
                 viewable
             />
@@ -79,7 +83,6 @@
                 type="password"
                 required
                 autocomplete="new-password"
-                :placeholder="__('Confirm password')"
                 passwordrules="{{ \Illuminate\Validation\Rules\Password::defaults()->toPasswordRulesString() }}"
                 viewable
             />

@@ -58,7 +58,7 @@ it('creates a user with a temporary password they must change', function (): voi
 
     Livewire::test('authman::admin.user-form')
         ->set('name', 'Linus')->set('email', 'linus@example.test')
-        ->set('passwordMode', 'password')->set('password', 'Temp-pass-123!')
+        ->set('passwordMode', 'password')->set('password', 'Temp-pass-123!')->set('password_confirmation', 'Temp-pass-123!')
         ->call('save')->assertHasNoErrors();
 
     $linus = User::query()->where('email', 'linus@example.test')->firstOrFail();
@@ -103,7 +103,7 @@ it('edits a user, and a new temporary password keeps its must-change flag', func
     Livewire::test('authman::admin.user-form', ['user' => (string) $joe->id])
         ->assertSet('email', 'joe@example.test')
         ->set('name', 'Joe Bloggs')->set('status', 'inactive')->set('emailVerified', false)
-        ->set('password', 'Another-pass-1!')->set('mustChangePassword', true)
+        ->set('password', 'Another-pass-1!')->set('password_confirmation', 'Another-pass-1!')->set('mustChangePassword', true)
         ->call('save')->assertHasNoErrors();
 
     $joe->refresh();
@@ -210,4 +210,15 @@ it('shows the user\'s recent activity to those who may read the log', function (
         ->assertSee(__('authman::authman.user_recent_activity'))
         ->assertSee('Password changed')
         ->assertSee(route('authman.admin.activity.index', ['user' => $joe->id]), false);
+});
+
+it('asks for the password twice and lists every error in a summary', function (): void {
+    formAdmin('authman.users.create');
+
+    Livewire::test('authman::admin.user-form')
+        ->set('passwordMode', 'password')->set('password', 'Temp-pass-123!')->set('password_confirmation', 'Other-pass-123!')
+        ->call('save')
+        ->assertHasErrors(['name', 'email', 'password'])
+        ->assertDispatched('authman-invalid')
+        ->assertSee(trans_choice('authman::authman.error_summary', 3, ['count' => 3]));
 });

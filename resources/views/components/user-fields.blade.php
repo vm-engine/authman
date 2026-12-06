@@ -1,7 +1,8 @@
 @props(['screen'])
 
-@foreach (app(\VmEngine\Authman\Support\UserFields::class)->fields($screen) as $key => $field)
-    <div wire:key="user-field-{{ $key }}">
+@php $userFields = app(\VmEngine\Authman\Support\UserFields::class); @endphp
+@foreach ($userFields->fields($screen) as $key => $field)
+    <div wire:key="user-field-{{ $key }}" @if ($userFields->isRequired($field)) data-authman-required @endif @class(['md:col-span-2' => $field['type'] === 'textarea'])>
         @switch($field['type'])
             @case('textarea')
                 <flux:textarea wire:model="fields.{{ $key }}" :label="$field['label']" rows="2" />
@@ -37,8 +38,8 @@
     </div>
 @endforeach
 
-@foreach (app(\VmEngine\Authman\Support\UserFields::class)->sections($screen) as $section)
-    <div wire:key="user-section-{{ $loop->index }}">
+@foreach ($userFields->sections($screen) as $section)
+    <div wire:key="user-section-{{ $loop->index }}" class="md:col-span-2">
         @include($section->view())
     </div>
 @endforeach

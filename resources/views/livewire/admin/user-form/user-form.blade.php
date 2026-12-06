@@ -1,11 +1,15 @@
-<section class="w-full max-w-6xl space-y-6 pb-24">
+<section class="mx-auto w-full max-w-6xl space-y-6 pb-24">
     <x-ui::page-header
         :title="$userId === null ? __('authman::authman.user_new') : __('authman::authman.user_edit')"
         :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_users'), 'url' => route('authman.admin.users.index')], ['label' => ($userId === null ? __('authman::authman.user_new') : __('authman::authman.user_edit'))]]"
     />
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <form wire:submit="save" class="space-y-6 lg:col-span-2">
+        <form wire:submit="save" class="space-y-6 lg:col-span-2" novalidate
+            x-data
+            x-on:authman-invalid.window="$nextTick(() => $root.querySelector('[data-invalid]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))">
+            <x-authman::error-summary />
+
             <flux:card class="space-y-6">
                 <flux:heading>{{ __('authman::authman.user_section_account') }}</flux:heading>
                 <div class="grid items-start gap-6 md:grid-cols-2">
@@ -21,13 +25,46 @@
             </flux:card>
 
             <flux:card class="space-y-6">
+                <flux:heading>{{ __('authman::authman.user_section_password') }}</flux:heading>
+                @if ($userId === null)
+                    <flux:radio.group wire:model.live="passwordMode">
+                        <flux:radio value="invite" :label="__('authman::authman.user_password_invite')" :description="__('authman::authman.user_password_invite_hint')" />
+                        <flux:radio value="password" :label="__('authman::authman.user_password_set')" />
+                    </flux:radio.group>
+                @endif
+                @if ($userId !== null || $passwordMode === 'password')
+                    <div class="grid items-start gap-6 md:grid-cols-2">
+                        <flux:input
+                            wire:model="password"
+                            type="password"
+                            viewable
+                            autocomplete="new-password"
+                            :label="$userId === null ? __('authman::authman.user_password_set') : __('authman::authman.user_password_new')"
+                            description:trailing="{{ $userId === null ? '' : __('authman::authman.user_password_new_hint') }}"
+                            :required="$userId === null"
+                        />
+                        <flux:input
+                            wire:model="password_confirmation"
+                            type="password"
+                            viewable
+                            autocomplete="new-password"
+                            :label="__('authman::authman.user_password_confirm')"
+                            :required="$userId === null"
+                        />
+                    </div>
+                    <x-ui::password-generator :model="['password', 'password_confirmation']" :length="16" />
+                    <flux:switch wire:model="mustChangePassword" :label="__('authman::authman.user_must_change')" />
+                @endif
+            </flux:card>
+
+            <flux:card class="space-y-6">
                 <flux:heading>{{ __('authman::authman.user_section_access') }}</flux:heading>
                 <div class="grid items-start gap-6 md:grid-cols-2">
                     <flux:select wire:model="status" :label="__('authman::authman.user_status')">
                         <flux:select.option value="active">{{ __('authman::authman.status_active') }}</flux:select.option>
                         <flux:select.option value="inactive">{{ __('authman::authman.status_inactive') }}</flux:select.option>
                     </flux:select>
-                    <flux:input wire:model="passwordExpiryDays" type="number" min="1" :label="__('authman::authman.user_password_expiry')" :description="__('authman::authman.user_password_expiry_hint')" />
+                    <flux:input wire:model="passwordExpiryDays" type="number" min="1" :label="__('authman::authman.user_password_expiry')" description:trailing="{{ __('authman::authman.user_password_expiry_hint') }}" />
                     <flux:field class="md:col-span-2">
                         <flux:label>{{ __('authman::authman.user_roles') }}</flux:label>
                         @if ($canAssignRoles)
@@ -50,32 +87,12 @@
                 </div>
             </flux:card>
 
-            <flux:card class="space-y-6">
-                <flux:heading>{{ __('authman::authman.user_section_password') }}</flux:heading>
-                @if ($userId === null)
-                    <flux:radio.group wire:model.live="passwordMode">
-                        <flux:radio value="invite" :label="__('authman::authman.user_password_invite')" :description="__('authman::authman.user_password_invite_hint')" />
-                        <flux:radio value="password" :label="__('authman::authman.user_password_set')" />
-                    </flux:radio.group>
-                @endif
-                @if ($userId !== null || $passwordMode === 'password')
-                    <flux:input
-                        wire:model="password"
-                        type="password"
-                        viewable
-                        autocomplete="new-password"
-                        :label="$userId === null ? __('authman::authman.user_password_set') : __('authman::authman.user_password_new')"
-                        :description="$userId === null ? null : __('authman::authman.user_password_new_hint')"
-                    />
-                    <x-ui::password-generator model="password" :length="16" />
-                    <flux:switch wire:model="mustChangePassword" :label="__('authman::authman.user_must_change')" />
-                @endif
-            </flux:card>
-
             @if ($this->hasExtraFields)
                 <flux:card class="space-y-6">
                     <flux:heading>{{ __('authman::authman.user_section_more') }}</flux:heading>
-                    <x-authman::user-fields screen="admin" />
+                    <div class="grid items-start gap-6 md:grid-cols-2">
+                        <x-authman::user-fields screen="admin" />
+                    </div>
                 </flux:card>
             @endif
 
