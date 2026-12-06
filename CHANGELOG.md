@@ -1,16 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-07
+
+### Added
+
+- **Error summary** (`<x-authman::error-summary />`) and `WithErrorSummary::validateOrFocus()`: the user and role forms list every error at the top and scroll to the first invalid field.
+- **Password confirmation on the admin user form**, and a one-line password rule (`PasswordHint`) under new-password fields on register, reset, invitation, forced change and security.
+- **Required marker.** Labels of required controls (and of `user_fields` with a `required` rule) get an asterisk from `authman.css`.
+- **Lockout warning.** The last two failed tries show "N attempts left"; known and unknown logins read the same.
+- **Email-code screen:** shows the masked address the code went to, focuses the first box, has a 30-second resend cooldown and a link back to sign in.
+- **Registration fields.** `user_fields` entries with `'register'` in `on` are validated and saved on the register screen (`<x-authman::register-fields />`, or the host view in `registration.fields_view`).
+- **`registration.role`.** A role slug assigned to every new registrant, inside the same transaction; registration fails with a clear error if the role does not exist.
+- User field and option labels pass through `__()`, so a host can translate them.
+- Translatable permission matrix: `action_*`, `group_*` and `resource_*` lines (a host may also translate the English headline as a JSON key).
 
 ### Changed
 
 - **Users, sign-in attempts and activity lists** use the shared `<x-ui::filter-bar>`: a Filter button toggles a collapsed panel with the search and filters, with a reset button and the match count. Needs a `vm-engine/ui-kit` release that includes the filter components.
-
-### Added
-
-- **Registration fields.** `user_fields` entries with `'register'` in `on` are validated and saved on the register screen (`<x-authman::register-fields />`, or the host view in `registration.fields_view`).
-- **`registration.role`.** A role slug assigned to every new registrant, inside the same transaction; registration fails with a clear error if the role does not exist.
-- User field and option labels pass through `__()`, so a host can translate them.
+- The permission matrix has a "select all" checkbox per row and per group (indeterminate when partly selected) instead of text buttons; the user and role forms are centered.
+- Field descriptions go below the input, and descriptions and errors are smaller than the label.
+- A password confirmation mismatch is its own error on `password_confirmation` (`same:password`), so it shows together with the length error.
+- Security page: one card per task; a role-required email code shows a "Required" badge instead of a disabled switch. Register screen is grouped into account, personal details and password.
+- Two-factor setup: the QR code is always dark on light, the manual key is grouped in fours, and a wrong code clears the digits and refocuses the first box.
+- Profile: "Save profile" is separate from the photo button, which stays disabled until a file is chosen.
 
 ### Fixed
 
