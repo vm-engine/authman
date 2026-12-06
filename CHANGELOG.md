@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Users, sign-in attempts and activity lists** use the shared `<x-ui::filter-bar>`: a Filter button toggles a collapsed panel with the search and filters, with a reset button and the match count. Needs a `vm-engine/ui-kit` release that includes the filter components.
+
 ### Added
 
 - **Registration fields.** `user_fields` entries with `'register'` in `on` are validated and saved on the register screen (`<x-authman::register-fields />`, or the host view in `registration.fields_view`).

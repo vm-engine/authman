@@ -13,6 +13,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Authman\Contracts\AuthmanUser;
+use VmEngine\Authman\Livewire\Concerns\HasActiveFilters;
 use VmEngine\Authman\Livewire\Concerns\WithOtpProtection;
 use VmEngine\Authman\Models\Role;
 use VmEngine\Authman\Support\Impersonation;
@@ -28,7 +29,7 @@ use VmEngine\WireUtil\WithSortablePagination;
  */
 new class extends Component
 {
-    use RemembersQueryParams, WithOtpProtection, WithPagination, WithSortablePagination;
+    use HasActiveFilters, RemembersQueryParams, WithOtpProtection, WithPagination, WithSortablePagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';

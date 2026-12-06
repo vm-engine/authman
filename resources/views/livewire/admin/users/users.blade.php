@@ -1,72 +1,77 @@
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1">{{ __('authman::authman.users_title') }}</flux:heading>
-            <flux:subheading>{{ __('authman::authman.users_description') }}</flux:subheading>
-        </div>
+    <x-ui::page-header
+        :title="__('authman::authman.users_title')"
+        :description="__('authman::authman.users_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_users')]]"
+    />
 
-        @can('authman.users.create')
-            <flux:button variant="primary" icon="plus" :href="route('authman.admin.users.create')" wire:navigate>
-                {{ __('authman::authman.user_new') }}
-            </flux:button>
-        @endcan
-    </div>
-
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('authman::authman.filter_users_search')" clearable class="lg:col-span-2" />
-        <flux:select wire:model.live="role" :label="__('authman::authman.filter_role')" label:sr-only>
+    <x-ui::filter-bar
+        :placeholder="__('authman::authman.filter_users_search')"
+        :active="$this->hasActiveFilters()"
+        :total="$this->users->total()"
+        search="search"
+        reset="clearFilters"
+    >
+        <x-ui::filter-select model="role" :label="__('authman::authman.filter_role')">
             <flux:select.option value="">{{ __('authman::authman.filter_role') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach ($this->roleOptions as $option)
                 <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <flux:select wire:model.live="status" :label="__('authman::authman.filter_status')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="status" :label="__('authman::authman.filter_status')">
             <flux:select.option value="">{{ __('authman::authman.filter_status') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach (['active', 'inactive', 'invited', 'locked'] as $option)
                 <flux:select.option :value="$option">{{ __('authman::authman.status_'.$option) }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <flux:select wire:model.live="verified" :label="__('authman::authman.filter_verified')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="verified" :label="__('authman::authman.filter_verified')">
             <flux:select.option value="">{{ __('authman::authman.filter_verified') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             <flux:select.option value="yes">{{ __('authman::authman.filter_verified') }}: {{ __('authman::authman.field_yes') }}</flux:select.option>
             <flux:select.option value="no">{{ __('authman::authman.filter_verified') }}: {{ __('authman::authman.field_no') }}</flux:select.option>
-        </flux:select>
-        <flux:select wire:model.live="twoFactor" :label="__('authman::authman.filter_two_factor')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="twoFactor" :label="__('authman::authman.filter_two_factor')">
             <flux:select.option value="">{{ __('authman::authman.filter_two_factor') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             <flux:select.option value="yes">{{ __('authman::authman.filter_two_factor') }}: {{ __('authman::authman.field_yes') }}</flux:select.option>
             <flux:select.option value="no">{{ __('authman::authman.filter_two_factor') }}: {{ __('authman::authman.field_no') }}</flux:select.option>
-        </flux:select>
+        </x-ui::filter-select>
         @foreach ($this->listedFields as $key => $field)
-            <div wire:key="filter-{{ $key }}">
+            <div wire:key="filter-{{ $key }}" class="contents">
                 @if (in_array($field['type'], ['select', 'multi-select'], true))
-                    <flux:select wire:model.live="fieldFilters.{{ $key }}" :label="$field['label']" label:sr-only>
+                    <x-ui::filter-select :model="'fieldFilters.'.$key" :label="$field['label']">
                         <flux:select.option value="">{{ $field['label'] }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
                         @foreach ($field['options'] as $option)
                             <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
                         @endforeach
-                    </flux:select>
+                    </x-ui::filter-select>
                 @elseif ($field['type'] === 'switch')
-                    <flux:select wire:model.live="fieldFilters.{{ $key }}" :label="$field['label']" label:sr-only>
+                    <x-ui::filter-select :model="'fieldFilters.'.$key" :label="$field['label']">
                         <flux:select.option value="">{{ $field['label'] }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
                         <flux:select.option value="yes">{{ $field['label'] }}: {{ __('authman::authman.field_yes') }}</flux:select.option>
                         <flux:select.option value="no">{{ $field['label'] }}: {{ __('authman::authman.field_no') }}</flux:select.option>
-                    </flux:select>
+                    </x-ui::filter-select>
                 @elseif ($field['type'] !== 'date')
-                    <flux:input wire:model.live.debounce.300ms="fieldFilters.{{ $key }}" :placeholder="$field['label']" :aria-label="$field['label']" clearable />
+                    <x-ui::filter-field>
+                        <flux:input wire:model.live.debounce.300ms="fieldFilters.{{ $key }}" :placeholder="$field['label']" :aria-label="$field['label']" clearable />
+                    </x-ui::filter-field>
                 @endif
             </div>
         @endforeach
-        <div class="flex flex-wrap items-center gap-3 lg:col-span-2">
-            @if ($this->softDeletes)
-                <flux:switch wire:model.live="deleted" :label="__('authman::authman.filter_deleted')" />
-            @endif
-            <flux:button variant="ghost" wire:click="clearFilters">{{ __('authman::authman.filter_clear') }}</flux:button>
-        </div>
-    </div>
+        @if ($this->softDeletes)
+            <div data-filter="deleted" data-filter-label="{{ __('authman::authman.filter_deleted') }}"><div data-filter="deleted" data-filter-label="{{ __('authman::authman.filter_deleted') }}"><flux:switch wire:model.live="deleted" :label="__('authman::authman.filter_deleted')" /></div></div>
+        @endif
+        <x-slot:actions>
+            @can('authman.users.create')
+                <flux:button variant="primary" icon="plus" :href="route('authman.admin.users.create')" wire:navigate>
+                    {{ __('authman::authman.user_new') }}
+                </flux:button>
+            @endcan
+        </x-slot:actions>
+    </x-ui::filter-bar>
 
     @if ($this->users->isEmpty())
         <x-ui::empty-state icon="users" :title="__('authman::authman.users_empty')" />
     @else
+        <flux:card class="py-2!">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">{{ __('authman::authman.col_user') }}</flux:table.column>
@@ -159,5 +164,6 @@
         </flux:table>
 
         <x-ui::per-page-selector :paginator="$this->users" />
+        </flux:card>
     @endif
 </section>

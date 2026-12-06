@@ -73,6 +73,7 @@ return [
     'email_otp_off' => 'Kode email dinonaktifkan.',
 
     'nav_heading' => 'Akses',
+    'breadcrumb_home' => 'Dasbor',
     'nav_users' => 'Pengguna',
     'nav_roles' => 'Peran',
     'nav_attempts' => 'Percobaan masuk',

@@ -1,14 +1,16 @@
 <section class="w-full max-w-4xl space-y-8">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('authman::authman.blocked_title') }}</flux:heading>
-        <flux:subheading>{{ __('authman::authman.blocked_description') }}</flux:subheading>
-    </div>
+    <x-ui::page-header
+        :title="__('authman::authman.blocked_title')"
+        :description="__('authman::authman.blocked_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_blocked')]]"
+    />
 
     <section class="space-y-3">
         <flux:heading>{{ __('authman::authman.blocked_ips') }}</flux:heading>
         @if ($this->ips->isEmpty())
             <x-ui::empty-state icon="globe-alt" :title="__('authman::authman.blocked_ips_empty')" />
         @else
+            <flux:card class="py-2!">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('authman::authman.col_ip') }}</flux:table.column>
@@ -31,6 +33,7 @@
                     @endforeach
                 </flux:table.rows>
             </flux:table>
+            </flux:card>
         @endif
     </section>
 
@@ -39,6 +42,7 @@
         @if ($this->lockedUsers->isEmpty())
             <x-ui::empty-state icon="user" :title="__('authman::authman.locked_accounts_empty')" />
         @else
+            <flux:card class="py-2!">
             <flux:table>
                 <flux:table.columns>
                     <flux:table.column>{{ __('authman::authman.col_login') }}</flux:table.column>
@@ -64,6 +68,7 @@
                     @endforeach
                 </flux:table.rows>
             </flux:table>
+            </flux:card>
         @endif
     </section>
 </section>

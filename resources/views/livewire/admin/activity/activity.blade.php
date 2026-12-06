@@ -1,37 +1,41 @@
 <section class="w-full space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('authman::authman.activity_title') }}</flux:heading>
-        <flux:subheading>{{ __('authman::authman.activity_description') }}</flux:subheading>
-    </div>
+    <x-ui::page-header
+        :title="__('authman::authman.activity_title')"
+        :description="__('authman::authman.activity_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_activity')]]"
+    />
 
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div class="lg:col-span-2">
+    <x-ui::filter-bar
+        :search="false"
+        :active="$this->hasActiveFilters()"
+        :total="$this->activities->total()"
+        reset="clearFilters"
+    >
+        <x-ui::filter-field model="user" :label="__('authman::authman.filter_user')">
             <x-ui::adv-select wire:model.live="user" search-method="searchUsers" load-method="loadUsers"
                 :placeholder="__('authman::authman.filter_user')" :search-label="__('authman::authman.filter_user_search')" />
-        </div>
-        <flux:select wire:model.live="group" :label="__('authman::authman.filter_group')" label:sr-only>
+        </x-ui::filter-field>
+        <x-ui::filter-select model="group" :label="__('authman::authman.filter_group')">
             <flux:select.option value="">{{ __('authman::authman.filter_group') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach ($this->groupOptions as $option)
                 <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <flux:select wire:model.live="subjectType" :label="__('authman::authman.filter_subject_type')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="subjectType" :label="__('authman::authman.filter_subject_type')">
             <flux:select.option value="">{{ __('authman::authman.filter_subject_type') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach ($this->subjectTypes as $option)
                 <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <x-ui::datepicker wire:model.live="from" :placeholder="__('authman::authman.filter_from')" :aria-label="__('authman::authman.filter_from')" />
-        <x-ui::datepicker wire:model.live="to" :placeholder="__('authman::authman.filter_to')" :aria-label="__('authman::authman.filter_to')" />
-        <div class="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-6">
-            <flux:switch wire:model.live="impersonated" :label="__('authman::authman.filter_impersonated')" />
-            <flux:button variant="ghost" wire:click="clearFilters">{{ __('authman::authman.filter_clear') }}</flux:button>
-        </div>
-    </div>
+        </x-ui::filter-select>
+        <x-ui::filter-field model="from" :label="__('authman::authman.filter_from')"><x-ui::datepicker wire:model.live="from" :placeholder="__('authman::authman.filter_from')" :aria-label="__('authman::authman.filter_from')" /></x-ui::filter-field>
+        <x-ui::filter-field model="to" :label="__('authman::authman.filter_to')"><x-ui::datepicker wire:model.live="to" :placeholder="__('authman::authman.filter_to')" :aria-label="__('authman::authman.filter_to')" /></x-ui::filter-field>
+        <div data-filter="impersonated" data-filter-label="{{ __('authman::authman.filter_impersonated') }}"><div data-filter="impersonated" data-filter-label="{{ __('authman::authman.filter_impersonated') }}"><flux:switch wire:model.live="impersonated" :label="__('authman::authman.filter_impersonated')" /></div></div>
+    </x-ui::filter-bar>
 
     @if ($this->activities->isEmpty())
         <x-ui::empty-state icon="document-text" :title="__('authman::authman.activity_empty')" />
     @else
+        <flux:card class="py-2!">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortField === 'created_at' || $sortField === 'id'" :direction="$sortDirection" wire:click="sortBy('created_at')">{{ __('authman::authman.col_time') }}</flux:table.column>
@@ -69,6 +73,7 @@
         </flux:table>
 
         <x-ui::per-page-selector :paginator="$this->activities" />
+        </flux:card>
     @endif
 
     <flux:modal name="activity-details" class="w-full max-w-2xl">

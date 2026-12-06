@@ -1,22 +1,30 @@
 <section class="w-full space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <flux:heading size="xl" level="1">{{ __('authman::authman.roles_title') }}</flux:heading>
-            <flux:subheading>{{ __('authman::authman.roles_description') }}</flux:subheading>
-        </div>
+    <x-ui::page-header
+        :title="__('authman::authman.roles_title')"
+        :description="__('authman::authman.roles_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_roles')]]"
+    />
 
-        @can('authman.roles.create')
-            <flux:button variant="primary" icon="plus" :href="route('authman.admin.roles.create')" wire:navigate>
-                {{ __('authman::authman.role_new') }}
-            </flux:button>
-        @endcan
-    </div>
-
-    <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search')" clearable class="max-w-sm" />
+    <x-ui::filter-bar
+        :placeholder="__('Search')"
+        :active="$this->hasActiveFilters()"
+        :total="$this->roles->total()"
+        search="search"
+        reset="clearFilters"
+    >
+        <x-slot:actions>
+            @can('authman.roles.create')
+                <flux:button variant="primary" icon="plus" :href="route('authman.admin.roles.create')" wire:navigate>
+                    {{ __('authman::authman.role_new') }}
+                </flux:button>
+            @endcan
+        </x-slot:actions>
+    </x-ui::filter-bar>
 
     @if ($this->roles->isEmpty())
         <x-ui::empty-state icon="shield-check" :title="__('authman::authman.roles_empty')" />
     @else
+        <flux:card class="py-2!">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">{{ __('authman::authman.role_name') }}</flux:table.column>
@@ -60,5 +68,6 @@
         </flux:table>
 
         <x-ui::per-page-selector :paginator="$this->roles" />
+        </flux:card>
     @endif
 </section>

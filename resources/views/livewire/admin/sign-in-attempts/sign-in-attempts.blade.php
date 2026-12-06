@@ -1,42 +1,48 @@
 <section class="w-full space-y-6">
-    <div>
-        <flux:heading size="xl" level="1">{{ __('authman::authman.attempts_title') }}</flux:heading>
-        <flux:subheading>{{ __('authman::authman.attempts_description') }}</flux:subheading>
-    </div>
+    <x-ui::page-header
+        :title="__('authman::authman.attempts_title')"
+        :description="__('authman::authman.attempts_description')"
+        :breadcrumbs="[['label' => __('authman::authman.breadcrumb_home'), 'url' => url(config('fortify.home', '/'))], ['label' => __('authman::authman.nav_heading')], ['label' => __('authman::authman.nav_attempts')]]"
+    />
 
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('authman::authman.filter_search')" clearable class="lg:col-span-2" />
-        <flux:select wire:model.live="channel" :label="__('authman::authman.filter_channel')" label:sr-only>
+    <x-ui::filter-bar
+        :placeholder="__('authman::authman.filter_search')"
+        :active="$this->hasActiveFilters()"
+        :total="$this->attempts->total()"
+        search="search"
+        reset="clearFilters"
+    >
+        <x-ui::filter-select model="channel" :label="__('authman::authman.filter_channel')">
             <flux:select.option value="">{{ __('authman::authman.filter_channel') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach (\VmEngine\Authman\Enums\LoginChannel::cases() as $option)
                 <flux:select.option :value="$option->value">{{ __('authman::authman.channel_'.$option->value) }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <flux:select wire:model.live="result" :label="__('authman::authman.filter_result')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="result" :label="__('authman::authman.filter_result')">
             <flux:select.option value="">{{ __('authman::authman.filter_result') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             <flux:select.option value="success">{{ __('authman::authman.result_success') }}</flux:select.option>
             <flux:select.option value="failure">{{ __('authman::authman.result_failure') }}</flux:select.option>
-        </flux:select>
-        <flux:select wire:model.live="reason" :label="__('authman::authman.filter_reason')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="reason" :label="__('authman::authman.filter_reason')">
             <flux:select.option value="">{{ __('authman::authman.filter_reason') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach (\VmEngine\Authman\Enums\LoginFailureReason::cases() as $option)
                 <flux:select.option :value="$option->value">{{ __('authman::authman.reason_'.$option->value) }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <flux:select wire:model.live="country" :label="__('authman::authman.filter_country')" label:sr-only>
+        </x-ui::filter-select>
+        <x-ui::filter-select model="country" :label="__('authman::authman.filter_country')">
             <flux:select.option value="">{{ __('authman::authman.filter_country') }}: {{ __('authman::authman.filter_any') }}</flux:select.option>
             @foreach ($this->countries as $option)
                 <flux:select.option :value="$option['value']">{{ $option['label'] }}</flux:select.option>
             @endforeach
-        </flux:select>
-        <x-ui::datepicker wire:model.live="from" :placeholder="__('authman::authman.filter_from')" :aria-label="__('authman::authman.filter_from')" />
-        <x-ui::datepicker wire:model.live="to" :placeholder="__('authman::authman.filter_to')" :aria-label="__('authman::authman.filter_to')" />
-        <flux:button variant="ghost" wire:click="clearFilters">{{ __('authman::authman.filter_clear') }}</flux:button>
-    </div>
+        </x-ui::filter-select>
+        <x-ui::filter-field model="from" :label="__('authman::authman.filter_from')"><x-ui::datepicker wire:model.live="from" :placeholder="__('authman::authman.filter_from')" :aria-label="__('authman::authman.filter_from')" /></x-ui::filter-field>
+        <x-ui::filter-field model="to" :label="__('authman::authman.filter_to')"><x-ui::datepicker wire:model.live="to" :placeholder="__('authman::authman.filter_to')" :aria-label="__('authman::authman.filter_to')" /></x-ui::filter-field>
+    </x-ui::filter-bar>
 
     @if ($this->attempts->isEmpty())
         <x-ui::empty-state icon="clock" :title="__('authman::authman.attempts_empty')" />
     @else
+        <flux:card class="py-2!">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortField === 'created_at' || $sortField === 'id'" :direction="$sortDirection" wire:click="sortBy('created_at')">{{ __('authman::authman.col_time') }}</flux:table.column>
@@ -69,5 +75,6 @@
         </flux:table>
 
         <x-ui::per-page-selector :paginator="$this->attempts" />
+        </flux:card>
     @endif
 </section>

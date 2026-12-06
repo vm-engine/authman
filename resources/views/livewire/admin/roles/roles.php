@@ -8,6 +8,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Authman\Events\RoleDeleted;
+use VmEngine\Authman\Livewire\Concerns\HasActiveFilters;
 use VmEngine\Authman\Models\Role;
 use VmEngine\WireUtil\RemembersQueryParams;
 use VmEngine\WireUtil\WithSortablePagination;
@@ -17,7 +18,7 @@ use VmEngine\WireUtil\WithSortablePagination;
  */
 new class extends Component
 {
-    use RemembersQueryParams, WithPagination, WithSortablePagination;
+    use HasActiveFilters, RemembersQueryParams, WithPagination, WithSortablePagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';
@@ -45,6 +46,13 @@ new class extends Component
 
     public function updatedSearch(): void
     {
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('search');
+        $this->forgetRememberedParams();
         $this->resetPage();
     }
 

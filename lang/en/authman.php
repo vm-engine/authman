@@ -73,6 +73,7 @@ return [
     'email_otp_off' => 'Email codes turned off.',
 
     'nav_heading' => 'Access',
+    'breadcrumb_home' => 'Dashboard',
     'nav_users' => 'Users',
     'nav_roles' => 'Roles',
     'nav_attempts' => 'Sign-in attempts',

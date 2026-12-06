@@ -12,6 +12,7 @@
         </flux:callout>
     @endif
 
+    <flux:card>
     <form wire:submit="save" class="space-y-6">
         <div class="grid gap-6 md:grid-cols-2">
             <flux:input wire:model.live.debounce.400ms="name" :label="__('authman::authman.role_name')" required :disabled="$system" />
@@ -43,4 +44,5 @@
             <x-ui::form-action-bar action="save" :cancel-url="route('authman.admin.roles.index')" />
         @endunless
     </form>
+    </flux:card>
 </section>

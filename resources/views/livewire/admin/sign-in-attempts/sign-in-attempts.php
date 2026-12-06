@@ -8,6 +8,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Authman\Enums\LoginChannel;
 use VmEngine\Authman\Enums\LoginFailureReason;
+use VmEngine\Authman\Livewire\Concerns\HasActiveFilters;
 use VmEngine\Authman\Models\LoginAttempt;
 use VmEngine\Authman\Support\GeoIp;
 use VmEngine\WireUtil\RemembersQueryParams;
@@ -18,7 +19,7 @@ use VmEngine\WireUtil\WithSortablePagination;
  */
 new class extends Component
 {
-    use RemembersQueryParams, WithPagination, WithSortablePagination;
+    use HasActiveFilters, RemembersQueryParams, WithPagination, WithSortablePagination;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';

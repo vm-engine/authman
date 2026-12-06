@@ -12,6 +12,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use VmEngine\Authman\Enums\ActivityEvent;
+use VmEngine\Authman\Livewire\Concerns\HasActiveFilters;
 use VmEngine\Authman\Models\Activity;
 use VmEngine\Authman\Support\Users;
 use VmEngine\WireUtil\RemembersQueryParams;
@@ -23,7 +24,7 @@ use VmEngine\WireUtil\WithSortablePagination;
  */
 new class extends Component
 {
-    use RemembersQueryParams, WithPagination, WithSortablePagination;
+    use HasActiveFilters, RemembersQueryParams, WithPagination, WithSortablePagination;
 
     /** Key of a user the entries involve (actor, impersonator or subject); '' for anyone. */
     #[Url(except: '')]
