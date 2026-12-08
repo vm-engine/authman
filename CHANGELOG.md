@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 - 2026-12-08
+
+### Security
+
+- **No granting what you don't hold.** A non super admin can only give abilities they hold themselves: adding them to a role's matrix, picking a parent role that carries them, giving a user a role that carries them, or a per-user allow. Keeping, removing and denying are unchanged. New `UserGuard::cannotGrant()` and the `refused_grant_unheld` line.
+- **Impersonation** also refuses anyone the actor may not manage (`UserGuard::cannotManage()`), so an admin can no longer sign in as another admin who can open the access admin. Super admins still can.
+- **Registration** checks reCAPTCHA before validating the form, so "The email has already been taken" no longer answers a request that skipped the captcha.
+- **Email-code challenge** refuses an IP that is already blocked, as the password and passkey sign-ins do.
+
+### Upgrade
+
+- Admins who are not super admins now need to hold an ability to grant it. Give the roles that manage roles and permissions the abilities they hand out, or let a super admin do it.
+
 ## 0.3.0 - 2026-12-07
 
 ### Added
