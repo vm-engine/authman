@@ -164,6 +164,7 @@ return [
     'user_refused_roles' => 'Mengubah peran memerlukan izin untuk memperbarui peran.',
     'user_refused_super_admin_role' => 'Hanya super admin yang bisa memberi atau mencabut peran super admin.',
     'user_refused_self_permissions' => 'Anda tidak bisa mengubah izin Anda sendiri.',
+    'refused_grant_unheld' => 'Anda hanya bisa memberikan izin yang Anda miliki sendiri.',
 
     'user_restore_taken' => 'Alamat email atau nama pengguna ini sekarang dipakai orang lain.',
 

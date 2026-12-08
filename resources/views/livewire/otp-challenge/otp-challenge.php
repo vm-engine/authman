@@ -13,6 +13,7 @@ use VmEngine\Authman\Enums\LoginFailureReason;
 use VmEngine\Authman\Fortify\RedirectIfEmailOtpRequired;
 use VmEngine\Authman\Listeners\RecordSuccessfulLogin;
 use VmEngine\Authman\Support\AttemptRecorder;
+use VmEngine\Authman\Support\CredentialResolver;
 use VmEngine\Authman\Support\EmailOtp;
 use VmEngine\Authman\Support\Lockout;
 
@@ -48,6 +49,17 @@ new class extends Component
 
         if ($user === null) {
             $this->redirectRoute('login');
+
+            return;
+        }
+
+        // A blocked IP gets no more guesses here, as on the password and passkey screens.
+        $blockedFor = app(Lockout::class)->secondsUntilIpAllowed((string) request()->ip());
+
+        if ($blockedFor !== null) {
+            app(AttemptRecorder::class)->failure(request(), LoginChannel::EmailOtp, LoginFailureReason::IpBlocked, $user);
+            $this->reset('code');
+            $this->addError('code', CredentialResolver::lockoutMessage($blockedFor));
 
             return;
         }

@@ -16,6 +16,7 @@
 
         <flux:card class="space-y-3">
             <flux:heading>{{ __('authman::authman.overrides_title') }}</flux:heading>
+            <flux:error name="overrides" />
             @forelse ($overrides as $index => $override)
                 {{-- The index is in the key: a removal re-creates the rows below it, so each
                      wire:ignore'd date picker binds to its new position. --}}

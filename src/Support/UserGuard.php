@@ -7,6 +7,7 @@ namespace VmEngine\Authman\Support;
 use Illuminate\Support\Facades\Gate;
 use VmEngine\Authman\Contracts\AuthmanUser;
 use VmEngine\Authman\Enums\AccountStatus;
+use VmEngine\Authman\Models\Role;
 
 /**
  * What one admin may do to another user. These checks run inside the actions, not in a
@@ -77,6 +78,36 @@ final class UserGuard
 
         if ($target !== null && in_array($slug, $removed, true) && $this->isLastSuperAdmin($target)) {
             return 'authman::authman.user_refused_last_super_admin';
+        }
+
+        $addedAbilities = [];
+
+        foreach (Role::query()->whereIn('slug', $added)->get() as $role) {
+            $addedAbilities = [...$addedAbilities, ...app(RolePermissions::class)->inheritedFrom($role)];
+        }
+
+        return $this->cannotGrant($actor, $addedAbilities);
+    }
+
+    /**
+     * Only abilities the actor holds may be handed out (a role's matrix or parent, a role given
+     * to a user, a per-user allow); otherwise a delegated admin could mint powers they were never
+     * given. Super admins hold everything.
+     *
+     * @param  list<string>  $abilities
+     */
+    public function cannotGrant(AuthmanUser $actor, array $abilities): ?string
+    {
+        if ($actor->isSuperAdmin()) {
+            return null;
+        }
+
+        $gate = Gate::forUser($actor);
+
+        foreach (array_unique($abilities) as $ability) {
+            if (! $gate->allows($ability)) {
+                return 'authman::authman.refused_grant_unheld';
+            }
         }
 
         return null;

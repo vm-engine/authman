@@ -15,6 +15,8 @@ use VmEngine\Authman\Livewire\Concerns\WithErrorSummary;
 use VmEngine\Authman\Models\Role;
 use VmEngine\Authman\Support\PermissionCatalog;
 use VmEngine\Authman\Support\RolePermissions;
+use VmEngine\Authman\Support\UserGuard;
+use VmEngine\Authman\Support\Users;
 
 /**
  * <livewire:authman::admin.role-form />: create or edit a role and its permission matrix.
@@ -165,6 +167,10 @@ new class extends Component
             return;
         }
 
+        if ($this->refusesUnheldAbilities($role)) {
+            return;
+        }
+
         $before = $role === null ? null : $this->snapshot($role);
 
         try {
@@ -193,6 +199,38 @@ new class extends Component
         if ($this->roleSlug === null) {
             $this->redirectRoute('authman.admin.roles.edit', ['role' => $role->slug], navigate: true);
         }
+    }
+
+    /**
+     * Abilities this save would add, to the matrix or through a new parent, must be ones the
+     * actor holds. Keeping or removing what the role already has is always allowed.
+     */
+    private function refusesUnheldAbilities(?Role $role): bool
+    {
+        $rolePermissions = app(RolePermissions::class);
+        $guard = app(UserGuard::class);
+        $actor = Users::actor();
+        $parent = $this->parent === '' ? null : Role::query()->where('slug', $this->parent)->first();
+        $newInherited = $rolePermissions->inheritedFrom($parent);
+
+        $addedOwn = array_diff(
+            array_intersect($this->permissions, app(PermissionCatalog::class)->abilities()),
+            $newInherited,
+            $role === null ? [] : $rolePermissions->granted($role),
+        );
+        $addedInherited = array_diff($newInherited, $role === null ? [] : $rolePermissions->inherited($role));
+
+        foreach (['permissions' => $addedOwn, 'parent' => $addedInherited] as $field => $added) {
+            $refusal = $guard->cannotGrant($actor, array_values($added));
+
+            if ($refusal !== null) {
+                $this->addError($field, __($refusal));
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

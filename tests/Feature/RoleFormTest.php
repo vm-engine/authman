@@ -10,7 +10,7 @@ use VmEngine\Authman\Support\RolePermissions;
 beforeEach(function (): void {
     config(['authman.permissions' => ['Shop' => ['shop.read', 'shop.create', 'shop.update', 'shop.delete'], 'Reports' => ['reports.view']]]);
     $this->artisan('authman:sync-permissions');
-    $this->actingAs(grantAbilities(makeUser(), 'authman.access', 'authman.roles.read', 'authman.roles.create', 'authman.roles.update'));
+    $this->actingAs(grantAbilities(makeUser(), 'authman.access', 'authman.roles.read', 'authman.roles.create', 'authman.roles.update', 'shop.read', 'shop.create', 'shop.update', 'shop.delete', 'reports.view'));
 });
 
 it('creates a role with a slug from its name and the chosen permissions', function (): void {

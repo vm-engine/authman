@@ -83,7 +83,7 @@ it('logs users created, updated, given roles and deleted from the admin', functi
 it('logs roles created, changed and deleted, with the permission changes', function (): void {
     config(['authman.permissions' => ['Shop' => ['shop.read', 'shop.create', 'shop.delete']]]);
     $this->artisan('authman:sync-permissions');
-    $this->actingAs(grantAbilities(makeUser(), 'authman.access', 'authman.roles.read', 'authman.roles.create', 'authman.roles.update', 'authman.roles.delete'));
+    $this->actingAs(grantAbilities(makeUser(), 'authman.access', 'authman.roles.read', 'authman.roles.create', 'authman.roles.update', 'authman.roles.delete', 'shop.read', 'shop.create'));
 
     Livewire::test('authman::admin.role-form')->set('name', 'Clerk')->set('permissions', ['shop.read'])->call('save');
     $clerk = Role::query()->where('slug', 'clerk')->firstOrFail();

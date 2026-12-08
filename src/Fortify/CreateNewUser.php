@@ -57,13 +57,14 @@ final class CreateNewUser implements CreatesNewUsers
             }
         }
 
-        /** @var array<string, mixed> $validated */
-        $validated = Validator::make($input, $rules, [], $attributes)->validate();
-
+        // Before validation: "email already taken" must not answer a bot that skipped the captcha.
         if ($this->recaptcha->enabled()
             && ! $this->recaptcha->verify((string) ($input['g-recaptcha-response'] ?? ''), (string) request()->ip())) {
             throw ValidationException::withMessages(['recaptcha' => __('authman::authman.recaptcha_failed')]);
         }
+
+        /** @var array<string, mixed> $validated */
+        $validated = Validator::make($input, $rules, [], $attributes)->validate();
 
         // One transaction: a missing registration role must not leave a role-less user behind.
         return DB::transaction(function () use ($model, $validated, $extra): User {

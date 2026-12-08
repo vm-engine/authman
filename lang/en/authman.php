@@ -164,6 +164,7 @@ return [
     'user_refused_roles' => 'Changing roles needs the permission to update roles.',
     'user_refused_super_admin_role' => 'Only super admins can give or remove the super admin role.',
     'user_refused_self_permissions' => 'You can\'t change your own permissions.',
+    'refused_grant_unheld' => 'You can only give permissions you have yourself.',
 
     'user_restore_taken' => 'Someone else now uses this email address or username.',
 

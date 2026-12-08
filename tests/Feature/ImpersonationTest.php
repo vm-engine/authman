@@ -60,7 +60,7 @@ it('signs in as the user without a login event, and back again', function (): vo
 });
 
 it('closes credential and admin pages, but never traps the admin on a password change', function (): void {
-    impersonator();
+    $this->actingAs(makeSuperAdmin(['email' => 'root@example.test'])); // only a super admin may sign in as another admin
     $joe = grantAbilities(makeUser(['email' => 'joe@example.test', 'must_change_password' => true]), 'authman.access', 'authman.users.read');
     Livewire::test('authman::admin.users')->call('impersonate', $joe->delete_token);
 

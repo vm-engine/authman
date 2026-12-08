@@ -45,7 +45,8 @@ final class Impersonation
             ! $target->isActive() => 'authman::authman.impersonate_refused_inactive',
             // Stops impersonation being used to climb from one impersonator to another.
             ! $actor->isSuperAdmin() && Gate::forUser($target)->allows('authman.users.impersonate') => 'authman::authman.impersonate_refused_impersonator',
-            default => null,
+            // Only someone the actor could edit: signing in as a stronger admin would lend their powers.
+            default => app(UserGuard::class)->cannotManage($actor, $target),
         };
     }
 

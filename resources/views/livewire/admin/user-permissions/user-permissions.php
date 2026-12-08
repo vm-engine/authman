@@ -97,6 +97,17 @@ new class extends Component
             'overrides.*.expires_at' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
+        // A new allow must be an ability the actor holds; denies and existing allows are fine.
+        $allowedBefore = array_column(array_filter(app(UserPermissions::class)->overrides($target), fn (array $override): bool => $override['effect'] === 'allow'), 'ability');
+        $newAllows = array_diff(array_column(array_filter($this->overrides, fn (array $override): bool => $override['effect'] === 'allow'), 'ability'), $allowedBefore);
+        $refusal = app(UserGuard::class)->cannotGrant(Users::actor(), array_values($newAllows));
+
+        if ($refusal !== null) {
+            $this->addError('overrides', __($refusal));
+
+            return;
+        }
+
         app(UserPermissions::class)->save($target, $this->overrides);
         $this->overrides = app(UserPermissions::class)->overrides($target);
         Flux::toast(variant: 'success', text: __('authman::authman.user_permissions_saved'));

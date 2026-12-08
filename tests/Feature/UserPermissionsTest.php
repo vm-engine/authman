@@ -45,7 +45,7 @@ it('allows and denies on top of roles, with expiry, and can() follows', function
 });
 
 it('cycles cells and saves overrides from the screen', function (): void {
-    $this->actingAs(grantAbilities(makeUser(['email' => 'admin@example.test']), 'authman.access', 'authman.users.permissions'));
+    $this->actingAs(grantAbilities(makeUser(['email' => 'admin@example.test']), 'authman.access', 'authman.users.permissions', 'shop.read', 'shop.create'));
     $joe = makeUser(['email' => 'joe@example.test']);
 
     Livewire::test('authman::admin.user-permissions', ['user' => (string) $joe->id])
